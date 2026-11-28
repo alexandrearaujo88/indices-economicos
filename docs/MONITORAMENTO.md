@@ -14,11 +14,13 @@ uma falha só de coletor gera apenas o alerta do coletor, sem duplicidade.
 
 ## Como os alertas evitam repetição
 * Problema novo → abre **uma** issue (1 e-mail). Cada alerta traz índice, horário (Maceió), motivo resumido e links
-  para a execução no GitHub Actions e para os Registros do site.
+  para a execução no GitHub Actions e para os registros no repositório (`data/logs/`).
 * Problema que continua → apenas **edita** a issue (edição não envia e-mail).
-* Problema resolvido → comenta e **fecha** a issue (1 e-mail). No máximo dois e-mails por incidente.
+* Problema resolvido → acrescenta uma nota ao corpo e **fecha** a issue, sem comentário. Nenhum e-mail de sucesso,
+  mês novo ou normalização é enviado pelo sistema; só problemas. (O GitHub pode ainda avisar o fechamento a quem está
+  inscrito na issue — se isso ocorrer, é configuração da conta, e não do robô.)
 * Uma execução ignorada (reserva) ou uma simulação não altera nenhum alerta.
-* A ausência de competência nova **não é erro** e não gera alerta: o painel mostra “Sem novidades”.
+* A ausência de competência nova **não é erro** e não gera alerta: o site apenas mantém a data de “Dados atualizados em” e atualiza “Última verificação na fonte”.
 
 ## Configuração (uma vez, ~2 min)
 1. **E-mail do GitHub**: em *Settings → Notifications*, mantenha o e-mail ativo para *Participating, @mentions and custom*
@@ -49,3 +51,12 @@ apontando para `…/data/status.json`. Ele detecta o site fora do ar, mas não a
   existem justamente para o caso de ocorrer. Para reativar: *Actions → fluxo → Enable workflow*.
 * Notificações de execuções agendadas do GitHub vão para quem criou o workflow ou alterou o cron. Por isso o canal
   principal é a issue com menção, que não depende dessa regra.
+
+## Publicação no Pages: nova tentativa automática
+
+O GitHub falha de forma intermitente em `deploy-pages` ("No artifacts named github-pages"). A publicação agora tenta
+de novo uma vez, após 45 s, antes de dar o job como falho (e só então o alerta de workflow é aberto).
+
+## Registros (logs)
+
+Não aparecem mais no site. Continuam gravados em `data/logs/` no repositório (público no GitHub).

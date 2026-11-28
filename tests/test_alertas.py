@@ -52,7 +52,7 @@ def test_falha_de_um_coletor_gera_alerta_com_indice_horario_motivo_e_links():
     assert "05/11/2026 09:02 (Maceió)" in inc.corpo                      # horário local (UTC−3)
     assert "ipca fora do ar" in inc.corpo                                 # motivo
     assert "https://github.com/dono/indices-economicos/actions/runs/123" in inc.corpo
-    assert "https://dono.github.io/indices-economicos/#/logs/ipca" in inc.corpo
+    assert "https://github.com/dono/indices-economicos/tree/main/data/logs/ipca" in inc.corpo
 
 
 def test_aviso_e_ausencia_de_novidades_nao_geram_alerta():
@@ -100,10 +100,12 @@ def test_ciclo_sem_notificacoes_repetidas():
     n = len(gh.chamadas)
     assert al.sincronizar(ativos2, av2, gh) == []
     assert all(c[:2] in (["issue", "list"], ["label", "create"]) for c in gh.chamadas[n:])
-    # recuperação: fecha a issue com comentário
+    # recuperação: fecha sem comentário (nota de resolução no corpo)
     ok, av3 = avaliar(status({"ipca": "sucesso", "icti": "sucesso", "ist": "sucesso"}))
     assert al.sincronizar(ok, av3, gh) == [("fechar", "coletor-ipca")]
     assert not any(i["aberta"] for i in gh.issues.values())
+    assert not any("--comment" in c for c in gh.chamadas if c[:2] == ["issue", "close"])
+    assert all("Resolvido" in i["body"] for i in gh.issues.values())
     assert al.sincronizar(ok, av3, gh) == []                                # nada mais a fechar
 
 

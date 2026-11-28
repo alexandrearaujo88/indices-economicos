@@ -59,19 +59,38 @@ def pagina(navegador, url):
     pg.on("console", lambda m: pg.erros.append(m.text) if m.type == "error" else None)
     pg.on("pageerror", lambda e: pg.erros.append(str(e)))
     pg.goto(url)
-    pg.wait_for_selector(".ind")
+    pg.wait_for_selector(".datas")
     yield pg
     ctx.close()
 
 
-def test_painel_mostra_tres_indices_sem_erros(pagina):
-    assert pagina.locator(".ind").count() == 3
-    txt = pagina.inner_text("main")
-    assert "4,58%" in txt and "3,89%" in txt and "4,08%" in txt          # 12 meses publicados/validados
-    assert "setembro de 2026" in txt and "agosto de 2026" in txt
-    assert "Última coleta bem-sucedida" in txt and "Competência mais recente" in txt
-    assert "Última alteração nos dados" in txt
+def test_abre_direto_nos_indices_com_duas_abas_e_sem_paineis_ou_logs(pagina):
+    assert pagina.locator(".abas a").all_inner_texts() == ["Índices", "Calculadora"]
+    assert pagina.locator(".abas a[aria-current=page]").inner_text() == "Índices"
+    assert "Preços ao Consumidor Amplo (IPCA)" in pagina.inner_text("main h2")
+    txt = (pagina.inner_text(".abas") + pagina.inner_text("main")).lower()
+    for termo in ("registros", "painel", "fontes e método", "sobre"):
+        assert termo not in txt, termo
+    assert pagina.locator("svg.grafico path.linha").count() == 1
     assert pagina.erros == []
+
+
+def test_duas_datas_separadas_e_cabecalho(pagina):
+    txt = pagina.inner_text(".datas")
+    assert "Competência mais recente" in txt and "Dados atualizados em" in txt and "Última verificação na fonte" in txt
+    assert "04/11/2026" in txt and "13:43" in txt                         # última consulta (fixture: agendado 13:43)
+    assert "Última verificação nas fontes" in pagina.inner_text(".verif")
+
+
+def test_logs_nao_sao_publicados(navegador, url):
+    import urllib.error, urllib.request
+    for caminho in ("data/logs/consolidado.json", "data/logs/ipca.json"):
+        with pytest.raises(urllib.error.HTTPError):
+            urllib.request.urlopen(url + caminho)
+    import json
+    st = json.load(urllib.request.urlopen(url + "data/status.json"))
+    assert "execucao" not in st and set(st["indices"]) == {"ipca", "icti", "ist"}
+    assert all("mensagem" not in i and "ultima_falha" not in i for i in st["indices"].values())
 
 
 def test_calculadora_resultado_e_erros(pagina):
@@ -111,27 +130,10 @@ def test_series_ordem_decrescente_e_formatacao(pagina):
     assert pagina.erros == []
 
 
-def test_logs_consolidado_ordem_e_detalhes(pagina):
-    pagina.goto(pagina.url.split("#")[0] + "#/logs")
-    pagina.wait_for_selector("tbody tr")
-    datas = pagina.locator("tbody tr td:first-child").all_inner_texts()
-    assert len(datas) >= 3
-    from datetime import datetime
-    ts = [datetime.strptime(d.strip(), "%d/%m/%Y %H:%M") for d in datas]
-    assert ts == sorted(ts, reverse=True)
-    pagina.locator("button.tg").first.click()
-    pagina.wait_for_selector("tr.det li")
-    assert pagina.locator("tr.det li").count() >= 3
-    pagina.click("[data-aba-log=icti]")
-    pagina.wait_for_selector("[data-aba-log=icti][aria-pressed=true]")
-    assert all(c.strip() == "ICTI" for c in pagina.locator("tbody tr td:nth-child(2)").all_inner_texts())
-    assert pagina.erros == []
-
-
 def test_mobile_sem_rolagem_horizontal(navegador, url):
     ctx = navegador.new_context(viewport={"width": 375, "height": 800}, device_scale_factor=2, locale="pt-BR")
-    pg = ctx.new_page(); pg.goto(url); pg.wait_for_selector(".ind")
-    for rota in ("#/painel", "#/calculadora", "#/indices/ipca", "#/logs", "#/sobre"):
+    pg = ctx.new_page(); pg.goto(url); pg.wait_for_selector(".datas")
+    for rota in ("#/indices", "#/calculadora", "#/indices/icti", "#/indices/ist"):
         pg.goto(url + rota); pg.reload(); pg.wait_for_selector("main h2")
         assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), rota
     ctx.close()
@@ -146,82 +148,72 @@ def test_falha_de_dados_mostra_estado_de_erro(navegador, url):
     ctx.close()
 
 
-def test_status_atrasado_e_exibido(navegador, url):
-    import json, urllib.request
-    st = json.load(urllib.request.urlopen(url + "data/status.json"))
-    st["execucao"]["fim"] = "2026-10-01T09:00:00-03:00"
-    ctx = navegador.new_context(locale="pt-BR")
-    pg = ctx.new_page()
-    pg.route("**/data/status.json", lambda r: r.fulfill(json=st))
-    pg.goto(url); pg.wait_for_selector(".ind")
-    assert "Coleta atrasada" in pg.inner_text("#estado-sistema")
-    ctx.close()
-
-
-# ------------------------------------------------------------------ situações: validada x atualizada x sem novidades x falha
 def _pagina_com_status(navegador, url, alterar):
     import json, urllib.request
-    from datetime import datetime, timedelta, timezone
     st = json.load(urllib.request.urlopen(url + "data/status.json"))
-    agora = datetime.now(timezone(timedelta(hours=-3))).isoformat()
-    st["execucao"]["fim"] = agora
-    for i in st["indices"].values():
-        i.update({"resultado": "sucesso", "situacao": "sem_novidades", "ultima_coleta_ok": agora, "ultima_tentativa": agora,
-                  "ultima_coleta": {"novas_competencias": [], "competencias_revisadas": []},
-                  "ultima_alteracao_dados": "2026-09-01T09:00:00-03:00", "ultima_alteracao_tipo": "novas_competencias"})
     alterar(st)
     ctx = navegador.new_context(locale="pt-BR", timezone_id="America/Maceio")
     pg = ctx.new_page()
     pg.route("**/data/status.json", lambda r: r.fulfill(json=st))
-    pg.goto(url); pg.wait_for_selector(".ind")
+    pg.goto(url); pg.wait_for_selector(".datas")
     return ctx, pg
 
 
-def test_sem_novidades_nao_e_erro_nem_atualizacao(navegador, url):
-    ctx, pg = _pagina_com_status(navegador, url, lambda st: None)
-    assert "Coleta validada, sem novidades" in pg.inner_text("#estado-sistema")
-    assert pg.locator(".ind .chip[data-s=neutro]").count() == 3 and pg.locator(".chip[data-s=erro]").count() == 0
-    assert "Sem novidades" in pg.inner_text(".ind") and "novas competências" in pg.inner_text(".ind")   # última alteração com tipo
-    ctx.close()
-
-
-def test_dados_atualizados_aparecem_no_painel_e_no_indice(navegador, url):
+def test_sem_novidades_atualiza_a_verificacao_mas_nao_a_data_dos_dados(navegador, url):
     def alterar(st):
-        st["indices"]["ipca"].update({"situacao": "atualizado", "ultima_coleta": {"novas_competencias": ["2026-10"], "competencias_revisadas": []},
-                                      "ultima_alteracao_tipo": "novas_competencias"})
+        st["indices"]["ipca"].update({"resultado": "sucesso", "ultima_tentativa": "2026-11-20T19:03:00-03:00",
+                                      "ultima_alteracao_dados": "2026-10-14T09:02:00-03:00"})
     ctx, pg = _pagina_com_status(navegador, url, alterar)
-    assert "Dados atualizados" in pg.inner_text("#estado-sistema")
-    card = pg.locator(".ind").first.inner_text()
-    assert "Dados atualizados" in card and "1 nova competência (até out/2026)" in card
-    assert "Sem novidades" in pg.locator(".ind").nth(1).inner_text()
+    t = pg.inner_text(".datas")
+    assert "14/10/2026" in t and "20/11/2026 19:03" in t and "falhou" not in t
+    assert "20/11/2026 19:03" in pg.inner_text(".verif")
     ctx.close()
 
 
-def test_falha_de_um_indice_e_individual_e_nao_atrapalha_os_outros(navegador, url):
+def test_falha_de_um_indice_e_individual_e_nao_altera_a_data_dos_dados(navegador, url):
     def alterar(st):
-        st["indices"]["icti"].update({"resultado": "erro", "situacao": "falha",
-                                      "ultima_falha": {"em": st["execucao"]["fim"], "mensagem": "Falha na coleta: tempo esgotado"}})
+        st["indices"]["icti"].update({"resultado": "erro", "ultima_tentativa": "2026-11-21T09:05:00-03:00"})
     ctx, pg = _pagina_com_status(navegador, url, alterar)
-    assert "Falha em ICTI" in pg.inner_text("#estado-sistema")
-    cards = pg.locator(".ind")
-    assert "Falha" in cards.nth(1).inner_text() and "tempo esgotado" in cards.nth(1).inner_text()
-    assert "Sem novidades" in cards.nth(0).inner_text() and "Sem novidades" in cards.nth(2).inner_text()
+    assert "falha em ICTI" in pg.inner_text(".verif")
+    pg.click("[data-cod=icti]"); pg.wait_for_selector("h2:has-text('ICTI')")
+    t = pg.inner_text(".datas")
+    assert "21/11/2026 09:05" in t and "(falhou)" in t and "Dados atualizados em" in t
+    pg.click("[data-cod=ist]"); pg.wait_for_selector("h2:has-text('(IST)')")
+    assert "(falhou)" not in pg.inner_text(".datas")
     ctx.close()
 
 
-def test_status_de_versao_anterior_continua_legivel(navegador, url):
-    import json, urllib.request
-    st = json.load(urllib.request.urlopen(url + "data/status.json"))
-    for i in st["indices"].values():
-        for k in ("situacao", "ultima_coleta", "ultima_alteracao_tipo", "ultima_alteracao_dados"):
-            i.pop(k, None)
-        i["mensagem"] = "Sem novidades (última competência: set/2026)"
-    from datetime import datetime, timedelta, timezone
-    st["execucao"]["fim"] = datetime.now(timezone(timedelta(hours=-3))).isoformat()
+def test_status_ausente_ou_antigo_continua_legivel(navegador, url):
     ctx = navegador.new_context(locale="pt-BR")
     pg = ctx.new_page(); erros = []
     pg.on("pageerror", lambda e: erros.append(str(e)))
-    pg.route("**/data/status.json", lambda r: r.fulfill(json=st))
-    pg.goto(url); pg.wait_for_selector(".ind")
-    assert "sem novidades" in pg.inner_text("#estado-sistema") and erros == []
+    pg.route("**/data/status.json", lambda r: r.fulfill(status=404))
+    pg.goto(url); pg.wait_for_selector(".datas")
+    assert "Competência mais recente" in pg.inner_text(".datas") and erros == []
+    ctx.close()
+
+
+def test_metodologia_na_calculadora(pagina):
+    pagina.goto(pagina.url.split("#")[0] + "#/calculadora")
+    pagina.click("details.metodo summary")
+    assert "Como o cálculo é feito" in pagina.inner_text("details.metodo") and "Metodologia oficial" in pagina.inner_text("details.metodo")
+
+
+def test_botao_de_tema_alterna_e_lembra_a_escolha(navegador, url):
+    ctx = navegador.new_context(locale="pt-BR", color_scheme="dark")
+    pg = ctx.new_page(); pg.goto(url); pg.wait_for_selector(".datas")
+    assert "Tema claro" in pg.inner_text("#tema")                          # segue o sistema (escuro)
+    fundo = lambda: pg.evaluate("getComputedStyle(document.body).backgroundColor")
+    escuro = fundo()
+    pg.click("#tema")
+    assert pg.evaluate("document.documentElement.dataset.tema") == "claro" and fundo() != escuro
+    pg.reload(); pg.wait_for_selector(".datas")
+    assert "Tema escuro" in pg.inner_text("#tema") and fundo() != escuro   # escolha lembrada
+    pg.click("#tema")
+    assert fundo() == escuro
+    ctx.close()
+    ctx = navegador.new_context(locale="pt-BR", color_scheme="light")
+    pg = ctx.new_page(); pg.goto(url); pg.wait_for_selector(".datas")
+    claro = fundo(); pg.click("#tema")
+    assert pg.evaluate("document.documentElement.dataset.tema") == "escuro" and fundo() != claro
     ctx.close()

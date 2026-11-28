@@ -6,7 +6,7 @@ e-mail pelo mecanismo nativo do GitHub. Regras anti-repetição:
 
 * problema novo            -> abre a issue (1 e-mail);
 * problema que continua    -> só edita o corpo da issue (edição não notifica);
-* problema que desapareceu -> comenta e fecha a issue (1 e-mail).
+* problema que desapareceu -> acrescenta nota de resolução ao corpo (silencioso) e fecha a issue sem comentário.
 
 Chaves: `coletor-ipca`, `coletor-icti`, `coletor-ist` (falha de coleta/validação), `workflow` (erro
 estrutural do fluxo ou da publicação) e `atraso` (execução agendada que não ocorreu).
@@ -112,7 +112,7 @@ def avaliar_execucao(status: dict | None, *, resultado_atualizar: str, resultado
                 ("Motivo", sanitizar(info.get("mensagem") or "não informado", 300)),
                 ("Última coleta bem-sucedida", _local(ok) if ok else "—"),
                 ("Log da execução", f"[execução no GitHub Actions]({ctx.url_run})"),
-                ("Registros no site", f"[{sigla}]({ctx.url_site}#/logs/{cod})"),
+                ("Registros", f"[data/logs/{cod}]({ctx.servidor}/{ctx.repo}/tree/main/data/logs/{cod})"),
             ]) + "\n\nEste alerta é atualizado se a falha continuar e fechado automaticamente quando a coleta "
                  "voltar a funcionar."))
 
@@ -237,12 +237,15 @@ def sincronizar(ativos: dict[str, Incidente], avaliadas: set[str], gh: Gh,
             acoes.append(("fechar", chave))
             if not simular:
                 gh(["issue", "close", str(extra["number"]), "--reason", "not planned",
-                    "--comment", "Duplicada de um alerta já aberto."])
+                    "--comment", "Duplicada de um alerta já aberto."])  # raro; só em corrida
     for chave in sorted(avaliadas - set(ativos)):
         for it in abertas.get(chave, []):
             acoes.append(("fechar", chave))
             if not simular:
-                gh(["issue", "close", str(it["number"]), "--reason", "completed",
-                    "--comment", "Problema resolvido: a verificação mais recente terminou sem este erro. "
-                                 "Alerta encerrado automaticamente."])
+                # Sem comentário: a nota de resolução vai no corpo (edição não notifica) e o fechamento é
+                # silencioso do nosso lado. E-mails só devem existir para problemas.
+                nota = ("\n\n---\n**Resolvido:** a verificação mais recente terminou sem este erro. "
+                        "Alerta encerrado automaticamente.")
+                gh(["issue", "edit", str(it["number"]), "--body", (it.get("body") or "").rstrip() + nota])
+                gh(["issue", "close", str(it["number"]), "--reason", "completed"])
     return acoes

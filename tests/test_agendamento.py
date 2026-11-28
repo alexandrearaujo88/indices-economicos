@@ -101,14 +101,3 @@ def test_vigia_roda_depois_da_tolerancia_de_cada_horario_agendado():
     esperadas = sorted((h * 60 + al.TOLERANCIA_MIN) % 1440 for h in al.SLOTS_UTC)
     assert execucoes == esperadas == [15, 14 * 60 + 15]
     assert al.COBERTURA_MIN == 120 and "--pular-se-recente 120" in WF           # mesma janela da reserva
-
-
-def test_proxima_execucao_do_front_coincide_com_o_agendamento():
-    import shutil, subprocess
-    if shutil.which("node") is None:
-        return
-    js = ("import {proximaExecucao as p} from './web/js/format.js';"
-          "console.log([p(new Date('2026-11-04T11:59:00Z')),p(new Date('2026-11-04T12:00:00Z')),p(new Date('2026-11-04T22:00:00Z'))].join(' '))")
-    raiz = Path(__file__).resolve().parents[1]
-    out = subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True, cwd=raiz).stdout.split()
-    assert out == ["2026-11-04T12:00:00.000Z", "2026-11-04T22:00:00.000Z", "2026-11-05T12:00:00.000Z"]

@@ -7,7 +7,7 @@ Coleta automatizada (Python), armazenamento em JSON e interface web estática. R
 GitHub Actions (09h e 19h Maceió)          Repositório (persistência)            GitHub Pages
   python -m indices atualizar   ──grava──►  data/ipca.json, icti.json, ist.json  ──►  site estático
   3 coletores independentes                 data/status.json                          (tabelas, gráfico,
-  validação antes de gravar                 data/logs/<índice>/AAAA.jsonl              calculadora, logs)
+  validação antes de gravar                 data/logs/<índice>/AAAA.jsonl              calculadora)
                                             data/logs/consolidado.json
 ```
 
@@ -81,7 +81,9 @@ Não há segredos, tokens nem credenciais em nenhum arquivo.
 * **Alertas**: falha de coletor, erro de fluxo/publicação e execução agendada ausente abrem uma issue com menção ao dono
   (e-mail), sem repetição, e fecham sozinhas. Ver `docs/MONITORAMENTO.md` (inclui o sinal de vida externo opcional).
 * **Se uma fonte mudar de layout**: o log mostra qual etapa falhou; corrija só o arquivo do coletor correspondente.
-* **Repositório público** ⇒ site e logs são públicos. Os logs são sanitizados (sem caminhos, tokens, IPs, stack traces) e os
+* **Site**: duas abas, *Índices* (séries, gráfico, tabela e as datas “Dados atualizados em” e “Última verificação na fonte”) e *Calculadora*. Os logs não são publicados no site; ficam em `data/logs/`.
+* **E-mails só para problemas** (falha de coletor, erro de fluxo, execução agendada que não ocorreu); nunca por sucesso ou mês novo.
+* **Repositório público** ⇒ os dados e os logs no GitHub são públicos. Os logs são sanitizados (sem caminhos, tokens, IPs, stack traces) e os
   dados são públicos por natureza. Para restringir o acesso, hospede `site/` atrás de um provedor com controle de acesso.
 * O GitHub desativa agendamentos de repositórios públicos após 60 dias sem atividade (o termo não é detalhado na
   documentação). O vigia e o sinal de vida externo detectam essa situação.
