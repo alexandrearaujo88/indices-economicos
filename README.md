@@ -1,4 +1,4 @@
-# Índices DAGGTIC — IPCA, ICTI e IST
+# Índices Econômicos — IPCA, ICTI e IST
 
 Coleta automatizada (Python), armazenamento em JSON e interface web estática. Roda 100% na nuvem
 (GitHub Actions + GitHub Pages); o computador do usuário pode ficar desligado indefinidamente.

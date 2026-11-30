@@ -175,7 +175,7 @@ function render() {
   document.querySelectorAll('.abas a').forEach((a) => (a.dataset.aba === aba ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   if (S.falhas.length === CODS.length) { main.innerHTML = '<p class="vazio" role="alert">Não foi possível carregar os dados. Tente novamente em instantes.</p>'; return; }
   if (aba === 'calculadora') { main.innerHTML = viewCalc(); bindCalc(); } else { main.innerHTML = viewSeries(arg); bindSeries(); }
-  document.title = `${aba === 'calculadora' ? 'Calculadora' : 'Índices'} — Índices DAGGTIC`;
+  document.title = `${aba === 'calculadora' ? 'Calculadora' : 'Índices'} — Índices Econômicos`;
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 carregar().then(() => { pintarCabecalho(); render(); });

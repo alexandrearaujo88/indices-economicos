@@ -86,3 +86,4 @@ tbody tr:hover{background:var(--linha-2)}
 .topo-dir{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .tema{display:inline-flex;gap:6px;align-items:center;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:.85rem;cursor:pointer}
 .tema:hover{background:rgba(255,255,255,.2)}
+.marca p{margin:2px 0 0;font-size:.82rem;opacity:.8}
