@@ -136,36 +136,19 @@ def utc(*a):
     return datetime(*a, tzinfo=timezone.utc)
 
 
-def test_ultimo_slot():
-    assert al.ultimo_slot(utc(2026, 11, 5, 14, 15)) == utc(2026, 11, 5, 12)
-    assert al.ultimo_slot(utc(2026, 11, 5, 23, 0)) == utc(2026, 11, 5, 22)
-    assert al.ultimo_slot(utc(2026, 11, 6, 0, 15)) == utc(2026, 11, 5, 22)
-    assert al.ultimo_slot(utc(2026, 11, 5, 3, 0)) == utc(2026, 11, 4, 22)
-
-
-def test_vigia_nao_julga_antes_da_tolerancia():
-    st = {"execucao": {"fim": "2026-11-04T19:01:00-03:00"}}
-    assert al.avaliar_atraso(st, utc(2026, 11, 5, 13, 0), CTX) == ({}, set())     # só 60 min após o horário das 12h UTC: cedo para julgar
-
-
-def test_vigia_detecta_execucao_ausente():
-    st = {"execucao": {"fim": "2026-11-04T19:01:00-03:00"}}                       # 22:01 UTC de ontem
-    ativos, av = al.avaliar_atraso(st, utc(2026, 11, 5, 14, 15), CTX)
-    assert av == {"atraso"} and "atraso" in ativos
-    corpo = ativos["atraso"].corpo
-    assert "05/11/2026 09:00 (Maceió)" in corpo and "04/11/2026 19:01 (Maceió)" in corpo and "@dono" in corpo
-
-
-def test_vigia_aceita_execucao_principal_reserva_e_atrasada():
-    for fim in ("2026-11-05T09:01:00-03:00", "2026-11-05T09:47:00-03:00", "2026-11-05T11:10:00-03:00"):
-        ativos, av = al.avaliar_atraso({"execucao": {"fim": fim}}, utc(2026, 11, 5, 14, 15), CTX)
+def test_vigia_aceita_execucao_atrasada_dentro_do_limite():
+    agora = utc(2026, 11, 5, 14, 15)
+    for fim in ("2026-11-05T09:01:00-03:00", "2026-11-04T10:30:00-03:00", "2026-11-04T09:20:00-03:00"):   # até ~26 h
+        ativos, av = al.avaliar_atraso({"execucao": {"fim": fim}}, agora, CTX)
         assert ativos == {} and av == {"atraso"}, fim
 
 
-def test_vigia_considera_execucao_recente_que_fez_a_agendada_ser_ignorada():
-    # manual às 10h40 local (13h40 UTC)... mas a janela de cobertura é de 120 min antes do horário
-    ativos, _ = al.avaliar_atraso({"execucao": {"fim": "2026-11-05T07:30:00-03:00"}}, utc(2026, 11, 5, 14, 15), CTX)
-    assert ativos == {}                                                           # 10:30 UTC >= 12:00 − 120 min
+def test_vigia_detecta_um_dia_inteiro_sem_execucao():
+    st = {"execucao": {"fim": "2026-11-04T08:00:00-03:00"}}                       # 11:00 UTC de ontem; agora 14:15 UTC => 27h15
+    ativos, av = al.avaliar_atraso(st, utc(2026, 11, 5, 14, 15), CTX)
+    assert av == {"atraso"} and "atraso" in ativos
+    corpo = ativos["atraso"].corpo
+    assert "04/11/2026 08:00 (Maceió)" in corpo and "26 horas" in corpo and "@dono" in corpo
 
 
 def test_vigia_sem_status_alerta_e_status_ilegivel_tambem():

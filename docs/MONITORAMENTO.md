@@ -5,7 +5,7 @@ Três camadas, da mais simples à mais independente. As duas primeiras funcionam
 | Camada | Detecta | Como avisa | Depende do GitHub Actions? |
 |---|---|---|---|
 | 1. Alerta de execução (job `monitorar`) | falha de **um coletor** (IPCA, ICTI ou IST); erro do fluxo (coleta/gravação) ou da **publicação do site** | issue `[Alerta] …` com menção ao dono ⇒ e-mail | sim |
-| 2. Vigia (`Vigiar atualizações`) | execução agendada que **não ocorreu** (2h15 após 09h e 19h de Maceió) | issue `[Alerta] Atualização automática não ocorreu` ⇒ e-mail | sim (outro agendamento) |
+| 2. Vigia (`Vigiar atualizações`) | **nenhuma execução concluída em 26 horas** (o GitHub atrasa agendamentos em horas; só um dia inteiro sem execução é problema) | issue `[Alerta] Atualização automática não ocorreu` ⇒ e-mail | sim (outro agendamento) |
 | 3. Sinal de vida externo (opcional) | o GitHub Actions **parou de executar** (agendamento desativado, indisponibilidade, repositório sem atividade) | e-mail do serviço externo | **não** |
 
 O fluxo "Atualizar índices" fica **vermelho** quando um coletor falha; o job `monitorar` roda mesmo assim, registra o
@@ -35,8 +35,8 @@ por e-mail — inclusive quando o próprio GitHub Actions não executa nada.
 
 Opção avaliada: [Healthchecks.io](https://healthchecks.io) (plano gratuito: 20 verificações; avisa por e-mail quando
 uma verificação passa a “Down”). Passos:
-1. Crie a conta e uma verificação com agendamento *Cron* `0 12,22 * * *` (UTC; equivale a 09h e 19h de Maceió) e
-   *Grace time* de **3 horas** (cobre a reserva e atrasos do GitHub). Ative a integração de e-mail.
+1. Crie a conta e uma verificação com agendamento *Cron* `7 4,14 * * *` (UTC) e
+   *Grace time* de **12 horas** (cobre os atrasos típicos do GitHub, de 4 a 8 h). Ative a integração de e-mail.
 2. Copie a *ping URL* e salve-a em *GitHub → Settings → Secrets and variables → Actions → New repository secret* com o
    nome **`HEALTHCHECK_URL`**. Não cole essa URL em chats, issues ou arquivos: quem a conhece pode enviar sinais falsos.
 3. Pronto: sem o segredo, o passo é ignorado; com ele, cada execução envia sucesso (ou `/fail` se o fluxo falhar).

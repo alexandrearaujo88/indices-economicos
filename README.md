@@ -4,7 +4,7 @@ Coleta automatizada (Python), armazenamento em JSON e interface web estática. R
 (GitHub Actions + GitHub Pages); o computador do usuário pode ficar desligado indefinidamente.
 
 ```
-GitHub Actions (09h e 19h Maceió)          Repositório (persistência)            GitHub Pages
+GitHub Actions (2x ao dia)                 Repositório (persistência)            GitHub Pages
   python -m indices atualizar   ──grava──►  data/ipca.json, icti.json, ist.json  ──►  site estático
   3 coletores independentes                 data/status.json                          (tabelas, gráfico,
   validação antes de gravar                 data/logs/<índice>/AAAA.jsonl              calculadora)
@@ -37,7 +37,7 @@ src/indices/            núcleo Python
   cli.py                python -m indices ...
 web/                    interface (HTML/CSS/JS sem dependências externas)
 data/                   JSON dos índices, status e logs (commitados pelo robô)
-.github/workflows/      atualizar.yml (09h/19h + manual + publicação) e testes.yml
+.github/workflows/      atualizar.yml (2x ao dia + manual + publicação) e testes.yml
 tests/                  142 testes (pytest, Node, Chromium)
 ```
 
@@ -71,9 +71,10 @@ para as correções em relação ao original (arredondamento, período invertido
 Não há segredos, tokens nem credenciais em nenhum arquivo.
 
 ## Operação
-* **Agendamento**: cron UTC `12:00` e `22:00` = 09h e 19h em America/Maceio (UTC−3, sem horário de verão). O GitHub pode
-  atrasar ou descartar execuções agendadas; por isso há uma execução de **reserva** 45 min depois. Toda execução
-  automática é ignorada se outra terminou nas últimas 2 h sem falhas; índices que falharam são tentados de novo.
+* **Agendamento**: cron UTC `04:07` e `14:07` (reservas `07:07` e `17:07`). O GitHub costuma atrasar execuções agendadas em
+  4 a 8 h (medido em 146 execuções); os horários são antecipados de propósito para sair no início da manhã e depois do
+  expediente em Maceió (UTC−3, sem horário de verão). Toda execução automática é ignorada se outra terminou nas
+  últimas 2 h sem falhas; índices que falharam são tentados de novo. Os horários reais são revistos após uma semana.
 * **Situação no site**: cada índice mostra *Dados atualizados* (coleta incorporou novas competências/revisões),
   *Sem novidades* (coleta validada, dados iguais) ou *Falha*, além da última coleta bem-sucedida, da competência mais
   recente e da última alteração efetiva nos dados. O cabeçalho mostra “Coleta atrasada” se a última coleta tiver mais de 36 h.

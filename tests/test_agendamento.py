@@ -17,23 +17,22 @@ def horas_utc_dos_crons():
     for c in crons:
         minuto, horas, *resto = c.split()
         assert resto == ["*", "*", "*"], "agendamento deve ser diário"
-        out[minuto] = [int(h) for h in horas.split(",")]
+        out.setdefault(minuto, []).extend(int(h) for h in horas.split(","))
     return out
 
 
-def test_cron_principal_equivale_a_09h_e_19h_em_maceio():
-    principal = horas_utc_dos_crons()["0"]
+def test_cron_antecipado_para_cair_no_inicio_da_manha_e_depois_do_expediente():
+    """Com o atraso típico do GitHub (4 a 8 h), 04:07 e 14:07 UTC tendem a sair no início da manhã e no fim da tarde de Maceió."""
+    horas = horas_utc_dos_crons()
+    assert horas == {"7": [4, 14, 7, 17]} or sorted(horas) == ["7"]
+    principal = [4, 14]
     tz = ZoneInfo(FUSO)
-    locais = []
-    for h in principal:
-        for mes in (1, 6, 12):                 # sem horário de verão: igual o ano todo
-            dt = datetime(2026, mes, 15, h, 0, tzinfo=timezone.utc).astimezone(tz)
-            locais.append(dt.strftime("%H:%M"))
-    assert sorted(set(locais)) == sorted(HORARIOS) == ["09:00", "19:00"]
+    locais = sorted(datetime(2026, m, 15, h, 7, tzinfo=timezone.utc).astimezone(tz).strftime("%H:%M") for h in principal for m in (1, 6, 12))
+    assert set(locais) == {"01:07", "11:07"}                     # sem horário de verão: igual o ano todo
 
 
 def test_reserva_so_roda_se_nao_houve_execucao_recente():
-    assert "45 12,22" in WF and "--pular-se-recente 120" in WF
+    assert "7 7,17" in WF and "--pular-se-recente 120" in WF
 
 
 def test_ha_execucao_manual_e_trava_de_concorrencia():
@@ -92,12 +91,11 @@ def test_deploys_do_pages_sao_serializados_e_usam_a_ponta_da_branch():
     assert "ref: ${{ github.ref_name }}" in testes.split("publicar-interface:")[1]    # nunca o SHA antigo do push
 
 
-def test_vigia_roda_depois_da_tolerancia_de_cada_horario_agendado():
+def test_horarios_antecipados_para_compensar_o_atraso_do_github():
     from indices import alertas as al
+    crons = re.findall(r'cron:\s*"([^"]+)"', WF)
+    assert crons == ["7 4,14 * * *", "7 7,17 * * *"]
     vig = (RAIZ / ".github" / "workflows" / "vigiar.yml").read_text(encoding="utf-8")
-    cron = re.search(r'cron:\s*"([^"]+)"', vig).group(1)
-    minuto, horas, *_ = cron.split()
-    execucoes = sorted((int(h) * 60 + int(minuto)) % 1440 for h in horas.split(","))
-    esperadas = sorted((h * 60 + al.TOLERANCIA_MIN) % 1440 for h in al.SLOTS_UTC)
-    assert execucoes == esperadas == [15, 14 * 60 + 15]
+    assert re.search(r'cron:\s*"([^"]+)"', vig).group(1) == "27 8,20 * * *"
+    assert al.LIMITE_SEM_EXECUCAO_H == 26
     assert al.COBERTURA_MIN == 120 and "--pular-se-recente 120" in WF           # mesma janela da reserva

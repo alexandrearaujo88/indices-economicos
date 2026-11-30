@@ -1,11 +1,11 @@
 name: Vigiar atualizações
 
-# Verifica se a execução agendada das 09h/19h (Maceió) realmente ocorreu. Roda 2h15 depois de cada horário
-# (11:15 e 21:15 em Maceió = 14:15 e 00:15 UTC): 45 min da reserva + 90 min de margem para atrasos do GitHub.
-# Se não houve execução, abre uma issue de alerta (e-mail ao dono); quando uma execução ocorre, fecha a issue.
+# Verifica se alguma execução de "Atualizar índices" terminou nas últimas 26 horas. Como o GitHub atrasa
+# agendamentos em horas, não se cobra horário marcado: só um dia inteiro sem execução é problema.
+# Se não houve, abre uma issue de alerta (e-mail ao dono); quando uma execução ocorre, fecha a issue.
 on:
   schedule:
-    - cron: "15 0,14 * * *"
+    - cron: "27 8,20 * * *"
   workflow_dispatch:
     inputs:
       teste_de_alerta:

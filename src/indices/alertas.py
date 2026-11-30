@@ -24,8 +24,7 @@ from .config import INDICES, ORDEM_EXECUCAO, TZ
 from .logs import sanitizar
 
 ROTULO = "alerta-indices"
-SLOTS_UTC = (12, 22)              # 09h e 19h em Maceió
-TOLERANCIA_MIN = 135              # 45 min da reserva + 90 min de margem para atrasos do GitHub
+LIMITE_SEM_EXECUCAO_H = 26        # o GitHub atrasa agendamentos em horas; só é problema se passar de um dia inteiro
 COBERTURA_MIN = 120               # mesma janela usada para a reserva ignorar execuções recentes
 RE_MARCADOR = re.compile(r"<!--\s*alerta:([a-z0-9-]+)\s*-->")
 
@@ -138,29 +137,23 @@ def avaliar_execucao(status: dict | None, *, resultado_atualizar: str, resultado
 
 
 # --------------------------------------------------------------------------- vigia de execuções agendadas
-def ultimo_slot(agora: datetime) -> datetime:
-    agora = agora.astimezone(timezone.utc)
-    cand = [datetime(d.year, d.month, d.day, h, tzinfo=timezone.utc)
-            for d in (agora - timedelta(days=1), agora) for h in SLOTS_UTC]
-    return max(c for c in cand if c <= agora)
-
-
 def avaliar_atraso(status: dict | None, agora: datetime, ctx: Contexto) -> tuple[dict[str, Incidente], set[str]]:
-    slot = ultimo_slot(agora)
-    if agora.astimezone(timezone.utc) < slot + timedelta(minutes=TOLERANCIA_MIN):
-        return {}, set()                                # cedo demais para julgar este horário
+    """Alerta só se nenhuma execução terminou nas últimas LIMITE_SEM_EXECUCAO_H horas.
+
+    O GitHub costuma atrasar execuções agendadas em várias horas; por isso não se julga horário marcado,
+    e sim se passou um dia inteiro (mais folga) sem nenhuma execução concluída."""
     fim = None
     try:
         if status and status.get("execucao", {}).get("fim"):
             fim = datetime.fromisoformat(status["execucao"]["fim"])
     except ValueError:
         fim = None
-    if fim is not None and fim >= slot - timedelta(minutes=COBERTURA_MIN):
+    if fim is not None and agora.astimezone(timezone.utc) - fim.astimezone(timezone.utc) <= timedelta(hours=LIMITE_SEM_EXECUCAO_H):
         return {}, {"atraso"}
     return {"atraso": Incidente("atraso", "[Alerta] Atualização automática não ocorreu", _cabeca(ctx) + (
-        f"**Nenhuma execução foi concluída após o horário agendado de {_local(slot)}.**\n\n" + _tabela([
-            ("Horário esperado", _local(slot)),
-            ("Tolerância", f"{TOLERANCIA_MIN} min (inclui a execução de reserva)"),
+        f"**Nenhuma execução foi concluída nas últimas {LIMITE_SEM_EXECUCAO_H} horas.**\n\n" + _tabela([
+            ("Verificado em", _local(agora)),
+            ("Limite sem execução", f"{LIMITE_SEM_EXECUCAO_H} h"),
             ("Última execução concluída", _local(fim) if fim else "não encontrada"),
             ("Fluxo", f"[Atualizar índices]({ctx.url_workflow})"),
         ]) + "\n\nCausas comuns: atraso ou descarte de agendamentos pelo GitHub, fluxo desativado (o GitHub desativa "
