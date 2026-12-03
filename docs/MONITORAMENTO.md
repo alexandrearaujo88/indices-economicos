@@ -35,8 +35,8 @@ por e-mail — inclusive quando o próprio GitHub Actions não executa nada.
 
 Opção avaliada: [Healthchecks.io](https://healthchecks.io) (plano gratuito: 20 verificações; avisa por e-mail quando
 uma verificação passa a “Down”). Passos:
-1. Crie a conta e uma verificação com agendamento *Cron* `7 4,14 * * *` (UTC) e
-   *Grace time* de **12 horas** (cobre os atrasos típicos do GitHub, de 4 a 8 h). Ative a integração de e-mail.
+1. Crie a conta e uma verificação com agendamento *Cron* `17 2,8,14,20 * * *` (UTC) e
+   *Grace time* de **12 horas** (cobre os atrasos do GitHub). Ative a integração de e-mail.
 2. Copie a *ping URL* e salve-a em *GitHub → Settings → Secrets and variables → Actions → New repository secret* com o
    nome **`HEALTHCHECK_URL`**. Não cole essa URL em chats, issues ou arquivos: quem a conhece pode enviar sinais falsos.
 3. Pronto: sem o segredo, o passo é ignorado; com ele, cada execução envia sucesso (ou `/fail` se o fluxo falhar).

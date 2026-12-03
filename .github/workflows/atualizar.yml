@@ -1,15 +1,14 @@
 name: Atualizar índices
 
-# Horários: o cron do GitHub Actions é sempre UTC e o GitHub costuma ATRASAR agendamentos em 4 a 8 horas
-# (medido em 146 execuções desde 05/11). Por isso os horários marcados são propositalmente ANTECIPADOS:
-#   04:07 UTC (01:07 Maceió) -> costuma sair entre 05h e 12h Maceió (início da manhã)
-#   14:07 UTC (11:07 Maceió) -> costuma sair entre 15h e 22h Maceió (depois do expediente)
-# As linhas 07:07 e 17:07 são execuções de RESERVA. Toda execução automática (principal ou reserva) é ignorada
-# se outra terminou nas últimas 2 horas SEM falhas; se houve falha em algum índice, ele é tentado novamente.
+# Horários: o cron do GitHub Actions é sempre UTC e o GitHub ATRASA ou pula agendamentos de forma irregular
+# (de minutos a mais de 10 horas). Por isso são 4 disparos por dia, a cada 6 horas, e não 2 com reserva:
+#   02:17, 08:17, 14:17 e 20:17 UTC  =  23:17, 05:17, 11:17 e 17:17 em Maceió (UTC-3, sem horário de verão)
+# Com mais tentativas é mais provável que alguma saia no início da manhã e outra depois do expediente.
+# Toda execução automática é ignorada se outra terminou nas últimas 2 horas SEM falhas; se houve falha em algum
+# índice, ele é tentado novamente. Execuções extras, portanto, quase não custam nada.
 on:
   schedule:
-    - cron: "7 4,14 * * *"
-    - cron: "7 7,17 * * *"
+    - cron: "17 2,8,14,20 * * *"
   workflow_dispatch:
     inputs:
       indice:

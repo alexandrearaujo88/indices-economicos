@@ -71,10 +71,10 @@ para as correções em relação ao original (arredondamento, período invertido
 Não há segredos, tokens nem credenciais em nenhum arquivo.
 
 ## Operação
-* **Agendamento**: cron UTC `04:07` e `14:07` (reservas `07:07` e `17:07`). O GitHub costuma atrasar execuções agendadas em
-  4 a 8 h (medido em 146 execuções); os horários são antecipados de propósito para sair no início da manhã e depois do
-  expediente em Maceió (UTC−3, sem horário de verão). Toda execução automática é ignorada se outra terminou nas
-  últimas 2 h sem falhas; índices que falharam são tentados de novo. Os horários reais são revistos após uma semana.
+* **Agendamento**: 4 disparos por dia, a cada 6 h: cron UTC `02:17`, `08:17`, `14:17` e `20:17` (23:17, 05:17, 11:17 e
+  17:17 em Maceió, UTC−3, sem horário de verão). O GitHub atrasa ou pula agendamentos de forma irregular; com mais
+  tentativas, é mais provável que alguma saia no início da manhã e outra depois do expediente. Toda execução automática
+  é ignorada se outra terminou nas últimas 2 h sem falhas; índices que falharam são tentados de novo.
 * **Situação no site**: cada índice mostra *Dados atualizados* (coleta incorporou novas competências/revisões),
   *Sem novidades* (coleta validada, dados iguais) ou *Falha*, além da última coleta bem-sucedida, da competência mais
   recente e da última alteração efetiva nos dados. O cabeçalho mostra “Coleta atrasada” se a última coleta tiver mais de 36 h.

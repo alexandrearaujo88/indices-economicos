@@ -21,18 +21,17 @@ def horas_utc_dos_crons():
     return out
 
 
-def test_cron_antecipado_para_cair_no_inicio_da_manha_e_depois_do_expediente():
-    """Com o atraso típico do GitHub (4 a 8 h), 04:07 e 14:07 UTC tendem a sair no início da manhã e no fim da tarde de Maceió."""
-    horas = horas_utc_dos_crons()
-    assert horas == {"7": [4, 14, 7, 17]} or sorted(horas) == ["7"]
-    principal = [4, 14]
+def test_quatro_disparos_por_dia_a_cada_6_horas():
+    """O GitHub atrasa/pula agendamentos; 4 disparos (a cada 6 h) aumentam a chance de cobrir manhã e fim de tarde."""
+    assert horas_utc_dos_crons() == {"17": [2, 8, 14, 20]}
     tz = ZoneInfo(FUSO)
-    locais = sorted(datetime(2026, m, 15, h, 7, tzinfo=timezone.utc).astimezone(tz).strftime("%H:%M") for h in principal for m in (1, 6, 12))
-    assert set(locais) == {"01:07", "11:07"}                     # sem horário de verão: igual o ano todo
+    locais = sorted({datetime(2026, m, 15, h, 17, tzinfo=timezone.utc).astimezone(tz).strftime("%H:%M")
+                     for h in [2, 8, 14, 20] for m in (1, 6, 12)})
+    assert locais == ["05:17", "11:17", "17:17", "23:17"]        # sem horário de verão: igual o ano todo
 
 
-def test_reserva_so_roda_se_nao_houve_execucao_recente():
-    assert "7 7,17" in WF and "--pular-se-recente 120" in WF
+def test_execucoes_so_rodam_se_nao_houve_execucao_recente():
+    assert "--pular-se-recente 120" in WF
 
 
 def test_ha_execucao_manual_e_trava_de_concorrencia():
@@ -91,10 +90,8 @@ def test_deploys_do_pages_sao_serializados_e_usam_a_ponta_da_branch():
     assert "ref: ${{ github.ref_name }}" in testes.split("publicar-interface:")[1]    # nunca o SHA antigo do push
 
 
-def test_horarios_antecipados_para_compensar_o_atraso_do_github():
+def test_vigia_e_limite_de_26_horas():
     from indices import alertas as al
-    crons = re.findall(r'cron:\s*"([^"]+)"', WF)
-    assert crons == ["7 4,14 * * *", "7 7,17 * * *"]
     vig = (RAIZ / ".github" / "workflows" / "vigiar.yml").read_text(encoding="utf-8")
     assert re.search(r'cron:\s*"([^"]+)"', vig).group(1) == "27 8,20 * * *"
     assert al.LIMITE_SEM_EXECUCAO_H == 26
