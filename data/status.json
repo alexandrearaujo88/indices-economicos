@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "gerado_em": "2026-12-05T07:39:57-03:00",
+  "gerado_em": "2026-12-05T18:54:23-03:00",
   "fuso": "America/Maceio",
   "agendamento": {
     "horarios": [
@@ -10,21 +10,21 @@
     "fuso": "America/Maceio"
   },
   "execucao": {
-    "id": "20261205T073953-fb9f",
-    "inicio": "2026-12-05T07:39:53-03:00",
-    "fim": "2026-12-05T07:39:57-03:00",
+    "id": "20261205T185330-10a7",
+    "inicio": "2026-12-05T18:53:30-03:00",
+    "fim": "2026-12-05T18:54:23-03:00",
     "gatilho": "agendado",
-    "resultado": "sucesso"
+    "resultado": "aviso"
   },
   "indices": {
     "ipca": {
       "resultado": "sucesso",
-      "ultima_tentativa": "2026-12-05T07:39:54-03:00",
+      "ultima_tentativa": "2026-12-05T18:53:31-03:00",
       "mensagem": "Sem novidades (última competência: out/2026)",
-      "log_id": "20261205T073953-ipca-d20f",
+      "log_id": "20261205T185330-ipca-5007",
       "ultima_competencia": "2026-10",
       "ultima_atualizacao_dados": "2026-11-12T16:19:32-03:00",
-      "ultima_coleta_ok": "2026-12-05T07:39:54-03:00",
+      "ultima_coleta_ok": "2026-12-05T18:53:31-03:00",
       "ultima_alteracao_dados": "2026-11-12T16:19:32-03:00",
       "situacao": "sem_novidades",
       "ultima_coleta": {
@@ -34,29 +34,33 @@
       "ultima_alteracao_tipo": "novas_competencias"
     },
     "icti": {
-      "resultado": "sucesso",
-      "ultima_tentativa": "2026-12-05T07:39:56-03:00",
-      "mensagem": "Sem novidades (última competência: set/2026)",
-      "log_id": "20261205T073954-icti-8a11",
+      "resultado": "erro",
+      "ultima_tentativa": "2026-12-05T18:54:21-03:00",
+      "mensagem": "Falha na coleta: Falha após 3 tentativas em https://www.ipea.gov.br/cartadeconjuntura/index.php/2026/11/indice-de-custo-da-tecnologia-da-informacao-icti-setembro-de-2026/: tempo esgotado (limite 10s conexão / 60s leitura)",
+      "log_id": "20261205T185331-icti-1c5d",
       "ultima_competencia": "2026-09",
       "ultima_atualizacao_dados": "2026-11-28T07:38:40-03:00",
       "ultima_coleta_ok": "2026-12-05T07:39:56-03:00",
       "ultima_alteracao_dados": "2026-11-28T07:38:40-03:00",
-      "situacao": "sem_novidades",
+      "situacao": "falha",
       "ultima_coleta": {
         "novas_competencias": [],
         "competencias_revisadas": []
       },
-      "ultima_alteracao_tipo": "novas_competencias"
+      "ultima_alteracao_tipo": "novas_competencias",
+      "ultima_falha": {
+        "em": "2026-12-05T18:54:21-03:00",
+        "mensagem": "Falha na coleta: Falha após 3 tentativas em https://www.ipea.gov.br/cartadeconjuntura/index.php/2026/11/indice-de-custo-da-tecnologia-da-informacao-icti-setembro-de-2026/: tempo esgotado (limite 10s conexão / 60s leitura)"
+      }
     },
     "ist": {
       "resultado": "sucesso",
-      "ultima_tentativa": "2026-12-05T07:39:57-03:00",
+      "ultima_tentativa": "2026-12-05T18:54:23-03:00",
       "mensagem": "Sem novidades (última competência: out/2026)",
-      "log_id": "20261205T073956-ist-1e4a",
+      "log_id": "20261205T185421-ist-73f0",
       "ultima_competencia": "2026-10",
       "ultima_atualizacao_dados": "2026-11-19T16:45:13-03:00",
-      "ultima_coleta_ok": "2026-12-05T07:39:57-03:00",
+      "ultima_coleta_ok": "2026-12-05T18:54:23-03:00",
       "ultima_alteracao_dados": "2026-11-19T16:45:13-03:00",
       "situacao": "sem_novidades",
       "ultima_coleta": {
