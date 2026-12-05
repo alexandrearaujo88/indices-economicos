@@ -77,7 +77,9 @@ def test_abre_direto_nos_indices_com_duas_abas_e_sem_paineis_ou_logs(pagina):
 
 def test_duas_datas_separadas_e_cabecalho(pagina):
     txt = pagina.inner_text(".datas")
-    assert "Competência mais recente" in txt and "Dados atualizados em" in txt and "Última verificação na fonte" in txt
+    assert "Dados atualizados em" in txt and "Última verificação na fonte" in txt
+    dst = pagina.inner_text(".destaque")
+    assert "Competência mais recente" in dst and "Variação no mês" in dst and "Variação em 12 meses" in dst
     assert "04/11/2026" in txt and "13:43" in txt                         # última consulta (fixture: agendado 13:43)
     assert "Última verificação nas fontes" in pagina.inner_text(".verif")
 
@@ -189,7 +191,7 @@ def test_status_ausente_ou_antigo_continua_legivel(navegador, url):
     pg.on("pageerror", lambda e: erros.append(str(e)))
     pg.route("**/data/status.json", lambda r: r.fulfill(status=404))
     pg.goto(url); pg.wait_for_selector(".datas")
-    assert "Competência mais recente" in pg.inner_text(".datas") and erros == []
+    assert "Competência mais recente" in pg.inner_text(".destaque") and erros == []
     ctx.close()
 
 
@@ -217,3 +219,12 @@ def test_botao_de_tema_alterna_e_lembra_a_escolha(navegador, url):
     claro = fundo(); pg.click("#tema")
     assert pg.evaluate("document.documentElement.dataset.tema") == "escuro" and fundo() != claro
     ctx.close()
+
+
+def test_destaque_mostra_a_variacao_do_mes_mais_recente_igual_a_tabela(pagina):
+    pagina.wait_for_selector(".destaque")
+    grande = pagina.inner_text(".destaque .grande").strip()
+    primeira = pagina.locator("tbody tr").first.locator("td").nth(2).inner_text().strip()
+    assert grande == primeira and grande.endswith("%")
+    assert pagina.locator("tbody tr").first.locator("td").nth(0).inner_text().lower().startswith(
+        pagina.inner_text(".d-comp strong").lower()[:3])

@@ -87,3 +87,9 @@ tbody tr:hover{background:var(--linha-2)}
 .tema{display:inline-flex;gap:6px;align-items:center;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:.85rem;cursor:pointer}
 .tema:hover{background:rgba(255,255,255,.2)}
 .marca p{margin:2px 0 0;font-size:.82rem;opacity:.8}
+.destaque{display:grid;gap:12px 28px;grid-template-columns:1.3fr 1fr 1fr;align-items:end;background:var(--painel);border:1px solid var(--linha);border-left:5px solid var(--navy-2);border-radius:12px;padding:16px 20px;margin:8px 0 12px}
+.destaque>div{display:flex;flex-direction:column;gap:2px}
+.destaque .d-comp strong{font-family:var(--serif);font-size:1.5rem;font-weight:600;text-transform:capitalize}
+.destaque .grande{font-family:var(--serif);font-size:2.9rem;line-height:1;font-variant-numeric:tabular-nums}
+.destaque .med{font-family:var(--serif);font-size:1.8rem;line-height:1.1;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.destaque{grid-template-columns:1fr 1fr}.destaque .d-comp{grid-column:1/-1}.destaque .grande{font-size:2.3rem}.destaque .med{font-size:1.5rem}}

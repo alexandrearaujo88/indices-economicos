@@ -121,6 +121,16 @@ function grafico(d, anos) {
   const area = `${linha}L${x(sel.length - 1).toFixed(1)},${y(Math.max(lo, 0)).toFixed(1)}L${x(0).toFixed(1)},${y(Math.max(lo, 0)).toFixed(1)}Z`;
   return { sel, W, H, x, svg: `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="Variação em 12 meses do ${d.indice.sigla}, de ${rotulo(sel[0].competencia)} a ${rotulo(sel.at(-1).competencia)}. Os valores estão na tabela abaixo.">${grade}${eixoX}<path class="area" d="${area}"/><path class="linha" d="${linha}"/><line class="cruz" id="cruz" y1="${m.t}" y2="${H - m.b}" visibility="hidden"/><circle class="ponto" id="pt" r="5" visibility="hidden"/></svg>` };
 }
+// Destaque da competência mais recente: variação no mês em evidência e a de 12 meses ao lado.
+function destaque(d) {
+  const u = d.serie[d.serie.length - 1];
+  const orig = u.var_12m_origem === 'calculada' ? '<sup title="Calculada a partir dos números-índice; a fonte não publica este valor"> c</sup>' : '';
+  return `<div class="destaque" aria-label="Competência mais recente">
+    <div class="d-comp"><span class="rot">Competência mais recente</span><strong>${compLonga(d.ultima_competencia)}</strong></div>
+    <div class="d-var"><span class="rot">Variação no mês</span><strong class="grande${u.var_mes < 0 ? ' neg' : ''}">${pct(u.var_mes, 2)}</strong></div>
+    <div class="d-var"><span class="rot">Variação em 12 meses</span><strong class="med${u.var_12m < 0 ? ' neg' : ''}">${u.var_12m == null ? '—' : pct(u.var_12m, 2)}${u.var_12m == null ? '' : orig}</strong></div>
+  </div>`;
+}
 let serieEstado = { cod: 'ipca', anos: 10, ano: '' };
 function viewSeries(cod) {
   if (CODS.includes(cod)) serieEstado.cod = cod;
@@ -130,7 +140,8 @@ function viewSeries(cod) {
   const linhas = [...d.serie].reverse().filter((e) => !serieEstado.ano || e.competencia.startsWith(serieEstado.ano));
   return `<div class="barra"><div class="seg" role="group" aria-label="Índice">${CODS.map((x) => `<button type="button" data-cod="${x}" aria-pressed="${x === c}">${S.docs[x]?.indice.sigla ?? x.toUpperCase()}</button>`).join('')}</div></div>
   <h2>${esc(d.indice.nome)} (${d.indice.sigla})</h2>
-  <dl class="datas"><div><dt>Competência mais recente</dt><dd>${compLonga(d.ultima_competencia)}</dd></div>
+  ${destaque(d)}
+  <dl class="datas">
     <div><dt>Dados atualizados em</dt><dd>${atualizadoEm(c) ? dataBr(atualizadoEm(c)) : '—'}</dd></div>
     <div><dt>Última verificação na fonte</dt><dd>${v ? `${dataHora(v.quando)}${v.ok ? '' : ' <span class="neg">(falhou)</span>'}` : '—'}</dd></div></dl>
   <section class="sec"><div class="barra"><div><label for="f-ano">Ano</label><select id="f-ano"><option value="">Todos (${d.serie.length} meses)</option>${anos.map((a) => `<option ${a === serieEstado.ano ? 'selected' : ''}>${a}</option>`).join('')}</select></div><button class="btn sec2" type="button" id="csv">Baixar CSV</button></div>
