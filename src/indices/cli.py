@@ -62,6 +62,16 @@ def _alertas(args) -> int:
     return 0
 
 
+def _persistente() -> int:
+    try:
+        status = json.loads((dir_dados() / "status.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        status = None
+    pers = al.falha_persistente(status)
+    print("Falha persistente em: " + ", ".join(pers) if pers else "Nenhuma falha persistente (falhas isoladas não derrubam o fluxo).")
+    return 1 if pers else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="indices", description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -74,6 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("semear", help="carga inicial a partir dos arquivos *_bruto.xlsx do projeto original")
     s.add_argument("--legado", required=True, type=Path)
     sub.add_parser("reconstruir-logs", help="regera as visões JSON dos logs a partir dos arquivos anuais")
+    sub.add_parser("falha-persistente", help="sai com 1 se algum índice falhou em execuções seguidas")
     al_p = sub.add_parser("alertas", help="abre/atualiza/fecha issues de alerta (usa a CLI `gh`)")
     al_sub = al_p.add_subparsers(dest="alerta_cmd", required=True)
     ex = al_sub.add_parser("execucao", help="avalia o resultado do fluxo de atualização")
@@ -90,6 +101,8 @@ def main(argv: list[str] | None = None) -> int:
         q.add_argument("--simular", action="store_true", help="mostra as ações sem alterar issues")
     args = ap.parse_args(argv)
 
+    if args.cmd == "falha-persistente":
+        return _persistente()
     if args.cmd == "reconstruir-logs":
         lg.reconstruir_visoes(list(ORDEM_EXECUCAO))
         print("Visões de log reconstruídas.")

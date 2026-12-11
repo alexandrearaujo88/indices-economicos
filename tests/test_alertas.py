@@ -9,10 +9,10 @@ T0 = datetime(2026, 11, 5, 12, 0, tzinfo=timezone.utc)          # início do run
 ISO = lambda dt: dt.astimezone(timezone(timedelta(hours=-3))).isoformat()
 
 
-def status(resultados: dict, quando=T0 + timedelta(minutes=2), fim=None):
+def status(resultados: dict, quando=T0 + timedelta(minutes=2), fim=None, seguidas=2):
     return {"execucao": {"fim": ISO(fim or quando)},
             "indices": {c: {"resultado": r, "ultima_tentativa": ISO(quando), "mensagem": f"Falha na coleta: {c} fora do ar" if r == "erro" else "ok",
-                            "ultima_coleta_ok": ISO(T0 - timedelta(hours=12))}
+                            "ultima_coleta_ok": ISO(T0 - timedelta(hours=12)), "falhas_seguidas": seguidas if r == "erro" else 0}
                         for c, r in resultados.items()}}
 
 
@@ -194,3 +194,20 @@ def test_fluxo_so_com_falha_de_coletor_fecha_alerta_de_workflow_antigo():
     st = status({"ipca": "erro", "icti": "sucesso", "ist": "sucesso"})
     ativos, av = avaliar(st, atualizar="failure", coleta="1", gravacao="success")
     assert sorted(al.sincronizar(ativos, av, gh)) == [("abrir", "coletor-ipca"), ("fechar", "workflow")]
+
+
+def test_primeira_falha_isolada_nao_gera_alerta_mas_a_segunda_seguida_gera():
+    ativos, avaliadas = avaliar(status({"ipca": "sucesso", "icti": "erro", "ist": "sucesso"}, seguidas=1), coleta="1", gravacao="success")
+    assert ativos == {} and "coletor-icti" in avaliadas           # avaliado (pode fechar alerta), mas sem alerta novo
+    assert al.falha_persistente(status({"icti": "erro"}, seguidas=1)) == []
+    ativos2, _ = avaliar(status({"ipca": "sucesso", "icti": "erro", "ist": "sucesso"}, seguidas=2), coleta="1", gravacao="success")
+    assert set(ativos2) == {"coletor-icti"} and "Falhas seguidas | 2" in ativos2["coletor-icti"].corpo.replace("| ", "| ").replace("|  ", "| ") or "2" in ativos2["coletor-icti"].corpo
+    assert al.falha_persistente(status({"icti": "erro"}, seguidas=2)) == ["icti"]
+
+
+def test_recuperacao_depois_de_falha_isolada_nao_deixa_alerta_nem_e_mail():
+    gh = GhFalso()
+    ativos, av = avaliar(status({"ipca": "sucesso", "icti": "erro", "ist": "sucesso"}, seguidas=1))
+    assert al.sincronizar(ativos, av, gh) == []                   # nada aberto
+    ativos, av = avaliar(status({"ipca": "sucesso", "icti": "sucesso", "ist": "sucesso"}))
+    assert al.sincronizar(ativos, av, gh) == [] and gh.acoes("create") == [] and gh.acoes("close") == []

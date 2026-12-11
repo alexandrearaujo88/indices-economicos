@@ -83,7 +83,7 @@ Não há segredos, tokens nem credenciais em nenhum arquivo.
   (e-mail), sem repetição, e fecham sozinhas. Ver `docs/MONITORAMENTO.md` (inclui o sinal de vida externo opcional).
 * **Se uma fonte mudar de layout**: o log mostra qual etapa falhou; corrija só o arquivo do coletor correspondente.
 * **Site**: duas abas, *Índices* (séries, gráfico, tabela e as datas “Dados atualizados em” e “Última verificação na fonte”) e *Calculadora*. Os logs não são publicados no site; ficam em `data/logs/`.
-* **E-mails só para problemas** (falha de coletor, erro de fluxo, execução agendada que não ocorreu); nunca por sucesso ou mês novo.
+* **E-mails só para problemas** (falha de coletor em 2 execuções seguidas, erro de fluxo, 26 h sem execução); nunca por sucesso, mês novo ou falha isolada de rede.
 * **Repositório público** ⇒ os dados e os logs no GitHub são públicos. Os logs são sanitizados (sem caminhos, tokens, IPs, stack traces) e os
   dados são públicos por natureza. Para restringir o acesso, hospede `site/` atrás de um provedor com controle de acesso.
 * O GitHub desativa agendamentos de repositórios públicos após 60 dias sem atividade (o termo não é detalhado na

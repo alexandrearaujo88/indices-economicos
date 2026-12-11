@@ -96,3 +96,10 @@ def test_vigia_e_limite_de_26_horas():
     assert re.search(r'cron:\s*"([^"]+)"', vig).group(1) == "27 8,20 * * *"
     assert al.LIMITE_SEM_EXECUCAO_H == 26
     assert al.COBERTURA_MIN == 120 and "--pular-se-recente 120" in WF           # mesma janela da reserva
+
+
+def test_fluxo_so_fica_vermelho_em_falha_seguida_e_tem_tempo_para_as_tentativas():
+    assert "python -m indices falha-persistente" in WF and "Falhar o job se algum índice falhou em execuções seguidas" in WF
+    assert "timeout-minutes: 40" in WF
+    from indices import alertas as al
+    assert al.FALHAS_PARA_ALERTAR == 2

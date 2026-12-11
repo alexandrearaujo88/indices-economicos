@@ -26,7 +26,7 @@ def sidra_real():
 def test_obter_repete_em_erro_transitorio_e_respeita_espera(dormir):
     s = FakeSession({"https://x/": [FakeResp(status=503), requests.exceptions.ConnectTimeout(), FakeResp(b"ok")]})
     assert obter(s, "https://x/a", dormir=dormir).content == b"ok"
-    assert s.n("https://x/") == 3 and dormir.__self__ == [2.0, 6.0]
+    assert s.n("https://x/") == 3 and dormir.__self__ == [10.0, 60.0]
 
 
 def test_obter_nao_repete_404(dormir):
@@ -38,9 +38,9 @@ def test_obter_nao_repete_404(dormir):
 
 def test_obter_esgota_tentativas(dormir):
     s = FakeSession({"https://x/": requests.exceptions.ReadTimeout()})
-    with pytest.raises(ErroColeta, match="3 tentativas"):
+    with pytest.raises(ErroColeta, match="4 tentativas"):
         obter(s, "https://x/a", dormir=dormir)
-    assert s.n("https://x/") == 3
+    assert s.n("https://x/") == 4
 
 
 def test_obter_tls_so_cai_para_inseguro_se_permitido(dormir):
@@ -70,7 +70,7 @@ def test_ipca_contingencia_sidra_quando_ftp_falha(dormir):
     msgs = []
     res = ColetorIPCA(INDICES["ipca"], s, dormir).coletar(lambda m, nivel="info", **k: msgs.append((nivel, m)))
     assert len(res.registros) == 393 and any("contingência" in a for a in res.avisos)
-    assert s.n(m_ipca.URL_FTP) == 3
+    assert s.n(m_ipca.URL_FTP) == 4
     assert sum(1 for n, m in msgs if n == "aviso" and "contingência" in m) >= 1
 
 

@@ -157,6 +157,7 @@ def _info_indice(codigo: str, entrada: dict, anterior: dict, base: Path) -> dict
         "ultima_alteracao_dados": doc["atualizado_em"] if doc else None,
     })
     if entrada["resultado"] in ("sucesso", "aviso"):
+        info["falhas_seguidas"] = 0
         info["ultima_coleta_ok"] = entrada["fim"]
         alterou = bool(resumo.get("gravado"))
         info["situacao"] = "atualizado" if alterou else "sem_novidades"
@@ -168,6 +169,7 @@ def _info_indice(codigo: str, entrada: dict, anterior: dict, base: Path) -> dict
             info["ultima_alteracao_tipo"] = tipo_alteracao_doc(doc)
     else:
         info["situacao"] = "falha"
+        info["falhas_seguidas"] = int(info.get("falhas_seguidas") or 0) + 1
         info["ultima_falha"] = {"em": entrada["fim"], "mensagem": entrada["mensagem"]}
         if not info.get("ultima_alteracao_tipo"):
             info["ultima_alteracao_tipo"] = tipo_alteracao_doc(doc)

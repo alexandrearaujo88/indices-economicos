@@ -31,7 +31,7 @@ concurrency:
 jobs:
   atualizar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     permissions:
       contents: write                  # grava dados e logs (commit do robô)
     outputs:
@@ -93,11 +93,17 @@ jobs:
             echo "::error::Não foi possível enviar o commit de dados ao repositório após 3 tentativas."
             exit 1
           fi
-      - name: Falhar o job se algum índice falhou (o job de monitoramento roda mesmo assim e abre o alerta)
+      - name: Falhar o job se algum índice falhou em execuções seguidas (o job de monitoramento roda mesmo assim e abre o alerta)
         if: steps.rodar.outputs.resultado != '0'
+        env:
+          PYTHONPATH: src
         run: |
-          echo "::error::Ao menos um índice falhou na coleta. Veja o resumo da execução, data/logs e a aba Registros do site."
-          exit 1
+          if python -m indices falha-persistente; then
+            echo "::warning::Um índice falhou nesta execução, mas é falha isolada; será tentado de novo na próxima execução. Veja o resumo e data/logs."
+          else
+            echo "::error::Um índice falhou em execuções seguidas. Veja o resumo da execução e data/logs."
+            exit 1
+          fi
 
   publicar:
     needs: atualizar

@@ -10,8 +10,8 @@ from .config import USER_AGENT
 from .modelos import ErroColeta
 
 TIMEOUT = (10, 60)          # (conexão, leitura) em segundos
-TENTATIVAS = 3
-ESPERAS = (2.0, 6.0)        # espera entre tentativas (backoff simples)
+TENTATIVAS = 4
+ESPERAS = (10.0, 60.0, 120.0)  # espera entre tentativas: cobre soluços de rede de alguns minutos
 STATUS_TRANSITORIOS = {408, 425, 429, 500, 502, 503, 504}
 TAMANHO_MAX = 50 * 1024 * 1024
 

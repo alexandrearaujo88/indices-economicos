@@ -60,3 +60,15 @@ de novo uma vez, após 45 s, antes de dar o job como falho (e só então o alert
 ## Registros (logs)
 
 Não aparecem mais no site. Continuam gravados em `data/logs/` no repositório (público no GitHub).
+
+## Falhas isoladas não geram alerta
+
+Falhas passageiras de rede ou lentidão das fontes (Ipea, Anatel, IBGE) costumam se resolver na execução seguinte.
+Por isso:
+
+* Cada requisição tenta até 4 vezes, com esperas de 10 s, 1 min e 2 min.
+* Cada índice guarda `falhas_seguidas` em `data/status.json` (zera ao coletar com sucesso).
+* **1ª falha**: nada de issue e nada de e-mail; o fluxo fica verde, com um aviso (*warning*) no resumo. O índice é
+  tentado de novo na execução seguinte.
+* **2ª falha seguida**: abre a issue de alerta e o fluxo fica vermelho (e-mail do GitHub).
+* Falha de coleta que se repete continua sendo avisada; só o ruído de uma falha única deixou de gerar e-mail.

@@ -25,6 +25,7 @@ from .logs import sanitizar
 
 ROTULO = "alerta-indices"
 LIMITE_SEM_EXECUCAO_H = 26        # o GitHub atrasa agendamentos em horas; só é problema se passar de um dia inteiro
+FALHAS_PARA_ALERTAR = 2            # falha pontual (rede, lentidão da fonte) não gera alerta nem e-mail; a 2ª seguida gera
 COBERTURA_MIN = 120               # mesma janela usada para a reserva ignorar execuções recentes
 RE_MARCADOR = re.compile(r"<!--\s*alerta:([a-z0-9-]+)\s*-->")
 
@@ -84,6 +85,12 @@ def _cabeca(ctx: Contexto) -> str:
 
 
 # --------------------------------------------------------------------------- avaliação pós-execução
+def falha_persistente(status: dict | None) -> list[str]:
+    """Índices com FALHAS_PARA_ALERTAR ou mais falhas de coleta seguidas (as que merecem alerta e fluxo vermelho)."""
+    return [c for c, i in ((status or {}).get("indices") or {}).items()
+            if i.get("resultado") == "erro" and int(i.get("falhas_seguidas") or 1) >= FALHAS_PARA_ALERTAR]
+
+
 def avaliar_execucao(status: dict | None, *, resultado_atualizar: str, resultado_publicar: str,
                      inicio_run: datetime, ctx: Contexto, coleta: str = "",
                      gravacao: str = "") -> tuple[dict[str, Incidente], set[str]]:
@@ -100,13 +107,14 @@ def avaliar_execucao(status: dict | None, *, resultado_atualizar: str, resultado
             continue                                   # este índice não rodou nesta execução
         chave = f"coletor-{cod}"
         avaliadas.add(chave)
-        if info.get("resultado") != "erro":
+        if info.get("resultado") != "erro" or int(info.get("falhas_seguidas") or 1) < FALHAS_PARA_ALERTAR:
             continue
         sigla = INDICES[cod].sigla
         ok = (info.get("ultima_coleta_ok"))
         ativos[chave] = Incidente(chave, f"[Alerta] Falha na coleta do {sigla}", _cabeca(ctx) + (
             f"**Falha na coleta do {sigla}.** Os dados anteriores foram preservados.\n\n" + _tabela([
                 ("Índice", sigla),
+                ("Falhas seguidas", str(info.get("falhas_seguidas") or 1)),
                 ("Horário da falha", _local(tentativa)),
                 ("Motivo", sanitizar(info.get("mensagem") or "não informado", 300)),
                 ("Última coleta bem-sucedida", _local(ok) if ok else "—"),

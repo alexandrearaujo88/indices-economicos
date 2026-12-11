@@ -301,3 +301,14 @@ def test_erro_inesperado_ao_gravar_vira_falha_do_indice_sem_afetar_os_demais(doc
     por = {e["indice"]: e["resultado"] for e in res["entradas"]}
     assert por["ist"] == "erro" and por["ipca"] == "sucesso" and por["icti"] == "sucesso"
     assert arm.carregar("ist", base)["ultima_competencia"] == "2026-09"
+
+
+def test_contador_de_falhas_seguidas_soma_e_zera(docs_semeados, relogio):
+    base = docs_semeados
+    falha = {**legado(), "ipca": Fixo(erro=ErroColeta("fora do ar"))}
+    for esperado in (1, 2):
+        executar(["ipca"], base=base, coletores=falha, relogio=relogio, eco=None)
+        st = json.loads((base / "status.json").read_text(encoding="utf-8"))
+        assert st["indices"]["ipca"]["falhas_seguidas"] == esperado and st["indices"]["ipca"]["resultado"] == "erro"
+    executar(["ipca"], base=base, coletores=legado(), relogio=relogio, eco=None)
+    assert json.loads((base / "status.json").read_text(encoding="utf-8"))["indices"]["ipca"]["falhas_seguidas"] == 0
