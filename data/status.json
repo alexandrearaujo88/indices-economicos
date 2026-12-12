@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "gerado_em": "2026-12-11T22:30:20-03:00",
+  "gerado_em": "2026-12-12T13:52:54-03:00",
   "fuso": "America/Maceio",
   "agendamento": {
     "horarios": [
@@ -10,27 +10,25 @@
     "fuso": "America/Maceio"
   },
   "execucao": {
-    "id": "20261211T223015-f144",
-    "inicio": "2026-12-11T22:30:15-03:00",
-    "fim": "2026-12-11T22:30:20-03:00",
+    "id": "20261212T135248-42dd",
+    "inicio": "2026-12-12T13:52:48-03:00",
+    "fim": "2026-12-12T13:52:54-03:00",
     "gatilho": "agendado",
     "resultado": "sucesso"
   },
   "indices": {
     "ipca": {
       "resultado": "sucesso",
-      "ultima_tentativa": "2026-12-11T22:30:16-03:00",
-      "mensagem": "1 nova(s) competência(s): nov/2026",
-      "log_id": "20261211T223015-ipca-dda7",
+      "ultima_tentativa": "2026-12-12T13:52:49-03:00",
+      "mensagem": "Sem novidades (última competência: nov/2026)",
+      "log_id": "20261212T135248-ipca-301e",
       "ultima_competencia": "2026-11",
       "ultima_atualizacao_dados": "2026-12-11T22:30:16-03:00",
-      "ultima_coleta_ok": "2026-12-11T22:30:16-03:00",
+      "ultima_coleta_ok": "2026-12-12T13:52:49-03:00",
       "ultima_alteracao_dados": "2026-12-11T22:30:16-03:00",
-      "situacao": "atualizado",
+      "situacao": "sem_novidades",
       "ultima_coleta": {
-        "novas_competencias": [
-          "2026-11"
-        ],
+        "novas_competencias": [],
         "competencias_revisadas": []
       },
       "ultima_alteracao_tipo": "novas_competencias",
@@ -38,12 +36,12 @@
     },
     "icti": {
       "resultado": "sucesso",
-      "ultima_tentativa": "2026-12-11T22:30:18-03:00",
+      "ultima_tentativa": "2026-12-12T13:52:52-03:00",
       "mensagem": "Sem novidades (última competência: out/2026)",
-      "log_id": "20261211T223016-icti-aa31",
+      "log_id": "20261212T135249-icti-3d75",
       "ultima_competencia": "2026-10",
       "ultima_atualizacao_dados": "2026-12-08T00:31:43-03:00",
-      "ultima_coleta_ok": "2026-12-11T22:30:18-03:00",
+      "ultima_coleta_ok": "2026-12-12T13:52:52-03:00",
       "ultima_alteracao_dados": "2026-12-08T00:31:43-03:00",
       "situacao": "sem_novidades",
       "ultima_coleta": {
@@ -59,12 +57,12 @@
     },
     "ist": {
       "resultado": "sucesso",
-      "ultima_tentativa": "2026-12-11T22:30:20-03:00",
+      "ultima_tentativa": "2026-12-12T13:52:54-03:00",
       "mensagem": "Sem novidades (última competência: out/2026)",
-      "log_id": "20261211T223018-ist-7dfc",
+      "log_id": "20261212T135252-ist-4161",
       "ultima_competencia": "2026-10",
       "ultima_atualizacao_dados": "2026-11-19T16:45:13-03:00",
-      "ultima_coleta_ok": "2026-12-11T22:30:20-03:00",
+      "ultima_coleta_ok": "2026-12-12T13:52:54-03:00",
       "ultima_alteracao_dados": "2026-11-19T16:45:13-03:00",
       "situacao": "sem_novidades",
       "ultima_coleta": {
