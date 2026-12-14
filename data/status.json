@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "gerado_em": "2026-12-13T05:34:21-03:00",
+  "gerado_em": "2026-12-14T02:06:41-03:00",
   "fuso": "America/Maceio",
   "agendamento": {
     "horarios": [
@@ -10,38 +10,42 @@
     "fuso": "America/Maceio"
   },
   "execucao": {
-    "id": "20261213T053416-d414",
-    "inicio": "2026-12-13T05:34:16-03:00",
-    "fim": "2026-12-13T05:34:21-03:00",
+    "id": "20261214T020246-550b",
+    "inicio": "2026-12-14T02:02:46-03:00",
+    "fim": "2026-12-14T02:06:41-03:00",
     "gatilho": "agendado",
-    "resultado": "sucesso"
+    "resultado": "aviso"
   },
   "indices": {
     "ipca": {
-      "resultado": "sucesso",
-      "ultima_tentativa": "2026-12-13T05:34:17-03:00",
-      "mensagem": "Sem novidades (última competência: nov/2026)",
-      "log_id": "20261213T053416-ipca-daab",
+      "resultado": "erro",
+      "ultima_tentativa": "2026-12-14T02:06:37-03:00",
+      "mensagem": "Falha na coleta: HTTP 403 ao acessar https://apisidra.ibge.gov.br/values/t/1737/n1/all/v/2266,63,2265/p/all/d/v2266%204,v63%202,v2265%202",
+      "log_id": "20261214T020246-ipca-d5eb",
       "ultima_competencia": "2026-11",
       "ultima_atualizacao_dados": "2026-12-11T22:30:16-03:00",
       "ultima_coleta_ok": "2026-12-13T05:34:17-03:00",
       "ultima_alteracao_dados": "2026-12-11T22:30:16-03:00",
-      "situacao": "sem_novidades",
+      "situacao": "falha",
       "ultima_coleta": {
         "novas_competencias": [],
         "competencias_revisadas": []
       },
       "ultima_alteracao_tipo": "novas_competencias",
-      "falhas_seguidas": 0
+      "falhas_seguidas": 1,
+      "ultima_falha": {
+        "em": "2026-12-14T02:06:37-03:00",
+        "mensagem": "Falha na coleta: HTTP 403 ao acessar https://apisidra.ibge.gov.br/values/t/1737/n1/all/v/2266,63,2265/p/all/d/v2266%204,v63%202,v2265%202"
+      }
     },
     "icti": {
       "resultado": "sucesso",
-      "ultima_tentativa": "2026-12-13T05:34:20-03:00",
+      "ultima_tentativa": "2026-12-14T02:06:39-03:00",
       "mensagem": "Sem novidades (última competência: out/2026)",
-      "log_id": "20261213T053417-icti-f7e2",
+      "log_id": "20261214T020637-icti-2dea",
       "ultima_competencia": "2026-10",
       "ultima_atualizacao_dados": "2026-12-08T00:31:43-03:00",
-      "ultima_coleta_ok": "2026-12-13T05:34:20-03:00",
+      "ultima_coleta_ok": "2026-12-14T02:06:39-03:00",
       "ultima_alteracao_dados": "2026-12-08T00:31:43-03:00",
       "situacao": "sem_novidades",
       "ultima_coleta": {
@@ -57,12 +61,12 @@
     },
     "ist": {
       "resultado": "sucesso",
-      "ultima_tentativa": "2026-12-13T05:34:21-03:00",
+      "ultima_tentativa": "2026-12-14T02:06:41-03:00",
       "mensagem": "Sem novidades (última competência: out/2026)",
-      "log_id": "20261213T053420-ist-0a77",
+      "log_id": "20261214T020639-ist-a1ab",
       "ultima_competencia": "2026-10",
       "ultima_atualizacao_dados": "2026-11-19T16:45:13-03:00",
-      "ultima_coleta_ok": "2026-12-13T05:34:21-03:00",
+      "ultima_coleta_ok": "2026-12-14T02:06:41-03:00",
       "ultima_alteracao_dados": "2026-11-19T16:45:13-03:00",
       "situacao": "sem_novidades",
       "ultima_coleta": {
