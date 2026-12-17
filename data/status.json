@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "gerado_em": "2026-12-16T15:55:50-03:00",
+  "gerado_em": "2026-12-16T22:24:36-03:00",
   "fuso": "America/Maceio",
   "agendamento": {
     "horarios": [
@@ -10,21 +10,21 @@
     "fuso": "America/Maceio"
   },
   "execucao": {
-    "id": "20261216T155544-19e4",
-    "inicio": "2026-12-16T15:55:44-03:00",
-    "fim": "2026-12-16T15:55:50-03:00",
+    "id": "20261216T222432-8aeb",
+    "inicio": "2026-12-16T22:24:32-03:00",
+    "fim": "2026-12-16T22:24:36-03:00",
     "gatilho": "agendado",
     "resultado": "sucesso"
   },
   "indices": {
     "ipca": {
       "resultado": "sucesso",
-      "ultima_tentativa": "2026-12-16T15:55:45-03:00",
+      "ultima_tentativa": "2026-12-16T22:24:33-03:00",
       "mensagem": "Sem novidades (última competência: nov/2026)",
-      "log_id": "20261216T155544-ipca-9c59",
+      "log_id": "20261216T222432-ipca-1288",
       "ultima_competencia": "2026-11",
       "ultima_atualizacao_dados": "2026-12-11T22:30:16-03:00",
-      "ultima_coleta_ok": "2026-12-16T15:55:45-03:00",
+      "ultima_coleta_ok": "2026-12-16T22:24:33-03:00",
       "ultima_alteracao_dados": "2026-12-11T22:30:16-03:00",
       "situacao": "sem_novidades",
       "ultima_coleta": {
@@ -40,12 +40,12 @@
     },
     "icti": {
       "resultado": "sucesso",
-      "ultima_tentativa": "2026-12-16T15:55:47-03:00",
+      "ultima_tentativa": "2026-12-16T22:24:35-03:00",
       "mensagem": "Sem novidades (última competência: out/2026)",
-      "log_id": "20261216T155545-icti-0abd",
+      "log_id": "20261216T222433-icti-e382",
       "ultima_competencia": "2026-10",
       "ultima_atualizacao_dados": "2026-12-08T00:31:43-03:00",
-      "ultima_coleta_ok": "2026-12-16T15:55:47-03:00",
+      "ultima_coleta_ok": "2026-12-16T22:24:35-03:00",
       "ultima_alteracao_dados": "2026-12-08T00:31:43-03:00",
       "situacao": "sem_novidades",
       "ultima_coleta": {
@@ -61,12 +61,12 @@
     },
     "ist": {
       "resultado": "sucesso",
-      "ultima_tentativa": "2026-12-16T15:55:50-03:00",
+      "ultima_tentativa": "2026-12-16T22:24:36-03:00",
       "mensagem": "Sem novidades (última competência: out/2026)",
-      "log_id": "20261216T155547-ist-6898",
+      "log_id": "20261216T222435-ist-ed3c",
       "ultima_competencia": "2026-10",
       "ultima_atualizacao_dados": "2026-11-19T16:45:13-03:00",
-      "ultima_coleta_ok": "2026-12-16T15:55:50-03:00",
+      "ultima_coleta_ok": "2026-12-16T22:24:36-03:00",
       "ultima_alteracao_dados": "2026-11-19T16:45:13-03:00",
       "situacao": "sem_novidades",
       "ultima_coleta": {
