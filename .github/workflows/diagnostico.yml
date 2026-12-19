@@ -1,0 +1,35 @@
+name: Diagnóstico de fontes (temporário)
+on:
+  push:
+    branches: [diagnostico-fontes]
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Testar alternativas de coleta
+        run: |
+          t() { # t "rótulo" url [extra args]
+            local rot="$1" url="$2"; shift 2
+            echo; echo "=== $rot"; echo "URL: $url"
+            curl -sS -m 60 -A "Mozilla/5.0 (compatible; IndicesEconomicos/1.0)" "$@" -o /tmp/corpo -D /tmp/cab -w "HTTP %{http_code} | %{time_total}s | %{size_download} bytes\n" "$url" 2>&1 | tail -2
+            grep -iE "^(last-modified|etag|content-length|content-type|date):" /tmp/cab | head -5
+            head -c 500 /tmp/corpo | tr '\n' ' '; echo
+          }
+          date -u
+          t "IBGE API agregados 1737 variável 63 (var. mensal) últimos 3 períodos" "https://servicodados.ibge.gov.br/api/v3/agregados/1737/periodos/-3/variaveis/63?localidades=N1[all]"
+          t "IBGE API agregados 1737 variável 2266 (número-índice) último período" "https://servicodados.ibge.gov.br/api/v3/agregados/1737/periodos/-1/variaveis/2266?localidades=N1[all]"
+          t "IBGE API: períodos disponíveis do 1737 (cabeçalho)" "https://servicodados.ibge.gov.br/api/v3/agregados/1737/periodos"
+          t "IBGE SIDRA (fonte de contingência atual)" "https://apisidra.ibge.gov.br/values/t/1737/n1/all/v/63/p/last"
+          t "IBGE FTP zip: só cabeçalhos (HEAD)" "https://ftp.ibge.gov.br/Precos_Indices_de_Precos_ao_Consumidor/IPCA/Serie_Historica/ipca_SerieHist.zip" -I
+          t "IBGE FTP: listagem do diretório" "https://ftp.ibge.gov.br/Precos_Indices_de_Precos_ao_Consumidor/IPCA/Serie_Historica/"
+          t "Ipeadata OData: metadados com ICTI" "http://www.ipeadata.gov.br/api/odata4/Metadados?\$filter=contains(SERNOME,'ICTI')&\$select=SERCODIGO,SERNOME,SERATUALIZACAO"
+          t "Ipeadata OData (https)" "https://www.ipeadata.gov.br/api/odata4/Metadados?\$filter=contains(SERNOME,'ICTI')&\$select=SERCODIGO,SERNOME,SERATUALIZACAO"
+          t "Ipea Carta de Conjuntura: feed RSS geral" "https://www.ipea.gov.br/cartadeconjuntura/index.php/feed/"
+          t "Ipea Carta: feed RSS da busca ICTI" "https://www.ipea.gov.br/cartadeconjuntura/index.php/?s=ICTI&feed=rss2"
+          t "Ipea Carta: API REST do WordPress" "https://www.ipea.gov.br/cartadeconjuntura/index.php/wp-json/wp/v2/posts?search=ICTI&per_page=3&_fields=date,link,title"
+          t "Ipea Carta: busca HTML (método atual)" "https://www.ipea.gov.br/cartadeconjuntura/index.php?s=ICTI"
+          t "Anatel: página do IST (método atual)" "https://www.gov.br/anatel/pt-br/regulado/competicao/tarifas-e-precos/valores-do-ist"
+          t "IBGE calendário de divulgação" "https://www.ibge.gov.br/calendario/mensal.html"
