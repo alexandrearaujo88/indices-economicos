@@ -32,7 +32,7 @@ def url(tmp_path_factory):
     fix = RAIZ / "tests" / "fixtures"
     executar(None, base=dados, coletores=coletores_legado(fix), eco=None, relogio=relogio, gatilho="manual")
     t["v"] = datetime(2026, 11, 4, 13, 43, tzinfo=TZ)
-    executar(None, base=dados, coletores=coletores_legado(fix), eco=None, relogio=relogio, gatilho="agendado")
+    executar(None, base=dados, coletores=coletores_legado(fix), eco=None, relogio=relogio, gatilho="manual")
     env = {**os.environ, "INDICES_DATA_DIR": str(dados), "SITE_DIR": str(tmp / "site")}
     subprocess.run([sys.executable, str(RAIZ / "scripts" / "build_site.py")], check=True, capture_output=True, env=env)
     h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(tmp / "site"))
@@ -80,7 +80,7 @@ def test_duas_datas_separadas_e_cabecalho(pagina):
     assert "Dados atualizados em" in txt and "Última verificação na fonte" in txt
     dst = pagina.inner_text(".destaque")
     assert "Competência mais recente" in dst and "Variação no mês" in dst and "Variação em 12 meses" in dst
-    assert "04/11/2026" in txt and "13:43" in txt                         # última consulta (fixture: agendado 13:43)
+    assert "04/11/2026" in txt and "13:43" in txt                         # última consulta (fixture: 13:43)
     assert "Última verificação nas fontes" in pagina.inner_text(".verif")
 
 

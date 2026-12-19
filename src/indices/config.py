@@ -43,6 +43,9 @@ class IndiceCfg:
     periodicidade: str = "mensal"
     tls_inseguro_permitido: bool = False
     atraso_alerta_dias: int = 75      # sem competência nova há mais que isso => aviso na UI
+    # Janela de divulgação (observada): a competência M sai no mês M+defasagem, entre os dias da janela.
+    defasagem_meses: int = 1
+    janela_dias: tuple[int, int] = (1, 31)
 
     def meta_json(self) -> dict:
         return {
@@ -56,6 +59,7 @@ class IndiceCfg:
 INDICES: dict[str, IndiceCfg] = {
     "ipca": IndiceCfg(
         codigo="ipca", sigla="IPCA",
+        defasagem_meses=1, janela_dias=(8, 14),
         nome="Índice Nacional de Preços ao Consumidor Amplo", orgao="IBGE",
         natureza="Índice de preços ao consumidor (inflação oficial). Número-índice encadeado "
                  "mensalmente; cada valor representa o nível de preços da competência.",
@@ -76,6 +80,7 @@ INDICES: dict[str, IndiceCfg] = {
     ),
     "icti": IndiceCfg(
         codigo="icti", sigla="ICTI",
+        defasagem_meses=2, janela_dias=(3, 20),
         nome="Índice de Custo da Tecnologia da Informação", orgao="Ipea (DIMAC)",
         natureza="Índice de custos (não é índice de preços ao consumidor): mede a evolução dos custos "
                  "efetivos de TI, com 8 classes de despesa e pesos atualizados a cada janeiro. "
@@ -98,6 +103,7 @@ INDICES: dict[str, IndiceCfg] = {
     ),
     "ist": IndiceCfg(
         codigo="ist", sigla="IST",
+        defasagem_meses=1, janela_dias=(15, 25),
         nome="Índice Setorial de Telecomunicações", orgao="Anatel",
         natureza="Índice setorial de variação de custos das telecomunicações, divulgado pela Anatel e "
                  "usado em reajustes de contratos e tarifas do setor. Número-índice mensal.",

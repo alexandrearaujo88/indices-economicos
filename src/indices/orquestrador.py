@@ -19,7 +19,7 @@ from typing import Callable
 
 from . import armazenamento as arm
 from . import logs as lg
-from . import validacao
+from . import janelas, validacao
 from .coletores import COLETORES
 from .config import FUSO, HORARIOS, INDICES, ORDEM_EXECUCAO, SCHEMA_VERSION, dir_dados
 from .modelos import ErroColeta, ResultadoColeta
@@ -158,6 +158,7 @@ def _info_indice(codigo: str, entrada: dict, anterior: dict, base: Path) -> dict
     })
     if entrada["resultado"] in ("sucesso", "aviso"):
         info["falhas_seguidas"] = 0
+        info.pop("falha_desde", None)
         info["ultima_coleta_ok"] = entrada["fim"]
         alterou = bool(resumo.get("gravado"))
         info["situacao"] = "atualizado" if alterou else "sem_novidades"
@@ -170,6 +171,8 @@ def _info_indice(codigo: str, entrada: dict, anterior: dict, base: Path) -> dict
     else:
         info["situacao"] = "falha"
         info["falhas_seguidas"] = int(info.get("falhas_seguidas") or 0) + 1
+        if info["falhas_seguidas"] == 1 or not info.get("falha_desde"):
+            info["falha_desde"] = entrada["inicio"] if entrada.get("inicio") else entrada["fim"]
         info["ultima_falha"] = {"em": entrada["fim"], "mensagem": entrada["mensagem"]}
         if not info.get("ultima_alteracao_tipo"):
             info["ultima_alteracao_tipo"] = tipo_alteracao_doc(doc)
@@ -200,6 +203,23 @@ def executar(indices: list[str] | None = None, *, gatilho: str = "manual", dry_r
             if eco:
                 eco(f"Execução recente com falha em {', '.join(falhos)}: nova tentativa apenas desses índices")
             codigos = falhos
+
+    if gatilho in ("agendado", "reserva"):
+        fora = {}
+        for c in list(codigos):
+            doc = arm.carregar(c, base)
+            ok, motivo = janelas.deve_consultar(INDICES[c], doc["ultima_competencia"] if doc else None,
+                                                status.get("indices", {}).get(c, {}).get("ultima_tentativa"), inicio)
+            if not ok:
+                fora[c] = motivo
+                codigos.remove(c)
+        for c, m in fora.items():
+            if eco:
+                eco(f"{INDICES[c].sigla}: consulta dispensada — {m}")
+        if not codigos:
+            if eco:
+                eco("Execução ignorada: nenhum índice precisa ser consultado agora")
+            return {"resultado": "ignorada", "entradas": [], "pulada": True}
 
     try:
         with trava(base):

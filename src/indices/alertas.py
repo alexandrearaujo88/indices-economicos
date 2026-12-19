@@ -26,6 +26,7 @@ from .logs import sanitizar
 ROTULO = "alerta-indices"
 LIMITE_SEM_EXECUCAO_H = 26        # o GitHub atrasa agendamentos em horas; só é problema se passar de um dia inteiro
 FALHAS_PARA_ALERTAR = 2            # falha pontual (rede, lentidão da fonte) não gera alerta nem e-mail; a 2ª seguida gera
+HORAS_PARA_ALERTAR = 12            # e a falha precisa durar pelo menos isso (instante da 1ª falha até a última tentativa)
 COBERTURA_MIN = 120               # mesma janela usada para a reserva ignorar execuções recentes
 RE_MARCADOR = re.compile(r"<!--\s*alerta:([a-z0-9-]+)\s*-->")
 
@@ -85,10 +86,19 @@ def _cabeca(ctx: Contexto) -> str:
 
 
 # --------------------------------------------------------------------------- avaliação pós-execução
+def _persistente(info: dict) -> bool:
+    """Erro atual, ao menos FALHAS_PARA_ALERTAR seguidas e (quando conhecido) durando HORAS_PARA_ALERTAR ou mais."""
+    if info.get("resultado") != "erro" or int(info.get("falhas_seguidas") or 1) < FALHAS_PARA_ALERTAR:
+        return False
+    desde, ate = info.get("falha_desde"), info.get("ultima_tentativa")
+    if not desde or not ate:
+        return True
+    return datetime.fromisoformat(ate) - datetime.fromisoformat(desde) >= timedelta(hours=HORAS_PARA_ALERTAR)
+
+
 def falha_persistente(status: dict | None) -> list[str]:
     """Índices com FALHAS_PARA_ALERTAR ou mais falhas de coleta seguidas (as que merecem alerta e fluxo vermelho)."""
-    return [c for c, i in ((status or {}).get("indices") or {}).items()
-            if i.get("resultado") == "erro" and int(i.get("falhas_seguidas") or 1) >= FALHAS_PARA_ALERTAR]
+    return [c for c, i in ((status or {}).get("indices") or {}).items() if _persistente(i)]
 
 
 def avaliar_execucao(status: dict | None, *, resultado_atualizar: str, resultado_publicar: str,
@@ -107,7 +117,7 @@ def avaliar_execucao(status: dict | None, *, resultado_atualizar: str, resultado
             continue                                   # este índice não rodou nesta execução
         chave = f"coletor-{cod}"
         avaliadas.add(chave)
-        if info.get("resultado") != "erro" or int(info.get("falhas_seguidas") or 1) < FALHAS_PARA_ALERTAR:
+        if not _persistente(info):
             continue
         sigla = INDICES[cod].sigla
         ok = (info.get("ultima_coleta_ok"))

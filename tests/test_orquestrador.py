@@ -24,6 +24,13 @@ class Fixo:
         return self.res
 
 
+@pytest.fixture(autouse=True)
+def _sem_janelas(monkeypatch):
+    """Estes testes cobrem isolamento/trava/logs; a regra de janelas tem testes próprios (test_janelas.py)."""
+    from indices import janelas
+    monkeypatch.setattr(janelas, "deve_consultar", lambda *a, **k: (True, "teste"))
+
+
 def legado():
     return coletores_legado(FIX)
 

@@ -68,7 +68,25 @@ Por isso:
 
 * Cada requisição tenta até 4 vezes, com esperas de 10 s, 1 min e 2 min.
 * Cada índice guarda `falhas_seguidas` em `data/status.json` (zera ao coletar com sucesso).
-* **1ª falha**: nada de issue e nada de e-mail; o fluxo fica verde, com um aviso (*warning*) no resumo. O índice é
-  tentado de novo na execução seguinte.
-* **2ª falha seguida**: abre a issue de alerta e o fluxo fica vermelho (e-mail do GitHub).
+* `falha_desde` guarda o instante da primeira falha da sequência.
+* **Falha que ainda não durou 12 horas** (1ª, 2ª…): nada de issue e nada de e-mail; o fluxo fica verde, com um aviso
+  (*warning*) no resumo. O índice é tentado de novo na execução seguinte.
+* **Falha que dura 12 h ou mais, com pelo menos 2 falhas seguidas**: abre a issue de alerta e o fluxo fica vermelho
+  (e-mail do GitHub).
 * Falha de coleta que se repete continua sendo avisada; só o ruído de uma falha única deixou de gerar e-mail.
+
+## Janelas de divulgação (menos consultas às fontes)
+
+Em execuções automáticas (`agendado` e `reserva`), cada índice só é consultado a cada execução quando o próximo mês
+deve sair; execuções manuais ignoram a regra. A competência M é divulgada no mês M + defasagem, nos dias da janela
+(valores observados em `config.py`):
+
+| Índice | Defasagem | Janela (dias) |
+|---|---|---|
+| IPCA | 1 mês | 8 a 14 |
+| ICTI | 2 meses | 3 a 20 |
+| IST | 1 mês | 15 a 25 |
+
+Fora da janela (antes dela, ou depois dela sem a competência ter aparecido), o índice é consultado no máximo uma vez
+por dia, para não perder uma divulgação adiantada ou atrasada. Se uma execução inteira dispensar os três índices, ela
+termina como "ignorada". Código: `src/indices/janelas.py`.
