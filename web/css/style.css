@@ -93,3 +93,4 @@ tbody tr:hover{background:var(--linha-2)}
 .destaque .grande{font-family:var(--serif);font-size:2.9rem;line-height:1;font-variant-numeric:tabular-nums}
 .destaque .med{font-family:var(--serif);font-size:1.8rem;line-height:1.1;font-variant-numeric:tabular-nums}
 @media (max-width:640px){.destaque{grid-template-columns:1fr 1fr}.destaque .d-comp{grid-column:1/-1}.destaque .grande{font-size:2.3rem}.destaque .med{font-size:1.5rem}}
+.fonte-l{margin-top:4px}

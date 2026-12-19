@@ -228,3 +228,18 @@ def test_destaque_mostra_a_variacao_do_mes_mais_recente_igual_a_tabela(pagina):
     assert grande == primeira and grande.endswith("%")
     assert pagina.locator("tbody tr").first.locator("td").nth(0).inner_text().lower().startswith(
         pagina.inner_text(".d-comp strong").lower()[:3])
+
+
+def test_link_da_fonte_logo_apos_a_tabela_aponta_para_a_pagina(pagina):
+    hrefs = {}
+    for cod in ("ipca", "icti", "ist"):
+        pagina.click(f"[data-cod={cod}]"); pagina.wait_for_selector(".fonte-l a")
+        a = pagina.locator(".fonte-l a")
+        assert a.count() == 1 and a.get_attribute("target") == "_blank"
+        hrefs[cod] = a.get_attribute("href")
+        ordem = pagina.evaluate("""() => { const t = document.querySelector('.tabela-w'), f = document.querySelector('.fonte-l');
+            return !!(t.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING); }""")
+        assert ordem, cod                                        # o link vem depois da tabela
+    assert "ibge.gov.br" in hrefs["ipca"] and not hrefs["ipca"].endswith((".zip", ".xls", ".xlsx"))
+    assert "ipea.gov.br" in hrefs["icti"] and not hrefs["icti"].endswith(".xlsx")
+    assert "anatel" in hrefs["ist"]

@@ -131,6 +131,15 @@ function destaque(d) {
     <div class="d-var"><span class="rot">Variação em 12 meses</span><strong class="med${u.var_12m < 0 ? ' neg' : ''}">${u.var_12m == null ? '—' : pct(u.var_12m, 2)}${u.var_12m == null ? '' : orig}</strong></div>
   </div>`;
 }
+// Link discreto para a PÁGINA da fonte que contém a planilha/tabela (não o arquivo em si).
+function linkFonte(c, d) {
+  const f = d.fonte || {};
+  let url = f.url_oficial, rot = f.nome;
+  if (c === 'ipca') { url = `${f.url_oficial}?=&t=series-historicas`; rot = 'IBGE — IPCA, séries históricas'; }
+  else if (c === 'icti') { url = f.post || f.url_oficial; rot = f.post ? 'Ipea — publicação do ICTI (Carta de Conjuntura)' : 'Ipea — Carta de Conjuntura'; }
+  else if (c === 'ist') { rot = 'Anatel — Valores do IST'; }
+  return url ? `<p class="meta fonte-l">Fonte: <a href="${esc(url)}" rel="noopener" target="_blank">${esc(rot)}</a></p>` : '';
+}
 let serieEstado = { cod: 'ipca', anos: 10, ano: '' };
 function viewSeries(cod) {
   if (CODS.includes(cod)) serieEstado.cod = cod;
@@ -147,11 +156,11 @@ function viewSeries(cod) {
   <section class="sec"><div class="barra"><div><label for="f-ano">Ano</label><select id="f-ano"><option value="">Todos (${d.serie.length} meses)</option>${anos.map((a) => `<option ${a === serieEstado.ano ? 'selected' : ''}>${a}</option>`).join('')}</select></div><button class="btn sec2" type="button" id="csv">Baixar CSV</button></div>
   <div class="tabela-w" tabindex="0" role="region" aria-label="Tabela de valores do ${d.indice.sigla}"><table><caption class="sr" style="position:absolute;left:-999px">Valores do ${d.indice.sigla}, do mais recente ao mais antigo</caption><thead><tr><th scope="col">Competência</th><th scope="col">Índice</th><th scope="col">Var. no mês</th><th scope="col">Var. em 12 meses</th></tr></thead><tbody>
   ${linhas.map((e) => `<tr><td>${mesNome(e.competencia).slice(0, 3)}/${e.competencia.slice(0, 4)}${e.revisoes ? `<span class="rev" title="${esc(e.revisoes.map((r) => `${dataHora(r.em)}: ${r.campo} ${r.de} → ${r.para}`).join('; '))}">revisado</span>` : ''}</td><td>${num(e.indice, casas)}</td><td>${sinal(e.var_mes)}</td><td>${e.var_12m == null ? '—' : sinal(e.var_12m)}${e.var_12m_origem === 'calculada' ? '<sup title="Calculada a partir dos números-índice; a fonte não publica este valor"> c</sup>' : ''}</td></tr>`).join('')}
-  </tbody></table></div><p class="meta">“c”: variação calculada a partir dos números-índice (a fonte não a publica). “revisado”: valor já publicado foi corrigido pela fonte; passe o mouse para ver o histórico.</p></section>
+  </tbody></table></div><p class="meta">“c”: variação calculada a partir dos números-índice (a fonte não a publica). “revisado”: valor já publicado foi corrigido pela fonte; passe o mouse para ver o histórico.</p>${linkFonte(c, d)}</section>
   <div class="painel sec"><div class="barra" style="margin-bottom:8px"><h3 class="tit-g">Variação em 12 meses (%)</h3>
     <div class="seg" role="group" aria-label="Período do gráfico">${[[5, '5 anos'], [10, '10 anos'], [0, 'Tudo']].map(([a, t]) => `<button type="button" data-anos="${a}" aria-pressed="${serieEstado.anos === a}">${t}</button>`).join('')}</div></div>
     <div class="gwrap" id="gw">${grafico(d, serieEstado.anos).svg}<div class="tip" id="tip" hidden></div></div>
-    <p class="meta">Base: ${esc(d.indice.base)} · Fonte: <a href="${esc(d.fonte.url_oficial)}" rel="noopener">${esc(d.fonte.nome)}</a></p></div>`;
+    <p class="meta">Base: ${esc(d.indice.base)}</p></div>`;
 }
 function bindSeries() {
   const c = serieEstado.cod; const d = S.docs[c];
