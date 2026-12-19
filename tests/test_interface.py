@@ -233,7 +233,7 @@ def test_destaque_mostra_a_variacao_do_mes_mais_recente_igual_a_tabela(pagina):
 def test_link_da_fonte_logo_apos_a_tabela_aponta_para_a_pagina(pagina):
     hrefs = {}
     for cod in ("ipca", "icti", "ist"):
-        pagina.click(f"[data-cod={cod}]"); pagina.wait_for_selector(".fonte-l a")
+        pagina.click(f"[data-cod={cod}]"); pagina.wait_for_selector(f"h2:has-text('({cod.upper()})')"); pagina.wait_for_selector(".fonte-l a")
         a = pagina.locator(".fonte-l a")
         assert a.count() == 1 and a.get_attribute("target") == "_blank"
         hrefs[cod] = a.get_attribute("href")
