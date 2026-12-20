@@ -1,9 +1,12 @@
 """Interface no navegador (Chromium/Playwright) sobre o site montado."""
 import functools
+import os
 import http.server
 import subprocess
 import sys
 import threading
+import urllib.request
+from urllib.parse import urljoin
 from pathlib import Path
 
 import pytest
@@ -96,7 +99,7 @@ def test_logs_nao_sao_publicados(navegador, url):
 
 
 def test_calculadora_resultado_e_erros(pagina):
-    pagina.goto(pagina.url.split("#")[0] + "#/calculadora")
+    pagina.goto(urljoin(pagina.url, "/calculadora/"))
     pagina.select_option("#c-ind", "ipca")
     pagina.fill("#c-ini", "012025"); pagina.fill("#c-fim", "122025"); pagina.fill("#c-val", "1.000,00")
     assert pagina.input_value("#c-ini") == "01/2025"                       # máscara
@@ -113,14 +116,14 @@ def test_calculadora_resultado_e_erros(pagina):
 
 
 def test_calculadora_modo_data_base(pagina):
-    pagina.goto(pagina.url.split("#")[0] + "#/calculadora")
+    pagina.goto(urljoin(pagina.url, "/calculadora/"))
     pagina.select_option("#c-ind", "ipca"); pagina.fill("#c-ini", "09/2025"); pagina.fill("#c-fim", "09/2026")
     pagina.check("input[value=data_base]"); pagina.click("button[type=submit]")
     assert "4,58%" in pagina.inner_text("#c-res")
 
 
 def test_series_ordem_decrescente_e_formatacao(pagina):
-    pagina.goto(pagina.url.split("#")[0] + "#/indices/ist")
+    pagina.goto(urljoin(pagina.url, "/ist/"))
     pagina.wait_for_selector("tbody tr")
     primeiras = pagina.locator("tbody tr").evaluate_all("rs => rs.slice(0,3).map(r => r.innerText)")
     assert primeiras[0].startswith("set/2026") and "362,701" in primeiras[0] and primeiras[1].startswith("ago/2026")
@@ -135,7 +138,7 @@ def test_series_ordem_decrescente_e_formatacao(pagina):
 def test_mobile_sem_rolagem_horizontal(navegador, url):
     ctx = navegador.new_context(viewport={"width": 375, "height": 800}, device_scale_factor=2, locale="pt-BR")
     pg = ctx.new_page(); pg.goto(url); pg.wait_for_selector(".datas")
-    for rota in ("#/indices", "#/calculadora", "#/indices/icti", "#/indices/ist"):
+    for rota in ("", "calculadora/", "icti/", "ist/"):
         pg.goto(url + rota); pg.reload(); pg.wait_for_selector("main h2")
         assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), rota
     ctx.close()
@@ -196,7 +199,7 @@ def test_status_ausente_ou_antigo_continua_legivel(navegador, url):
 
 
 def test_metodologia_na_calculadora(pagina):
-    pagina.goto(pagina.url.split("#")[0] + "#/calculadora")
+    pagina.goto(urljoin(pagina.url, "/calculadora/"))
     pagina.click("details.metodo summary")
     assert "Como o cálculo é feito" in pagina.inner_text("details.metodo") and "Metodologia oficial" in pagina.inner_text("details.metodo")
 
@@ -243,3 +246,62 @@ def test_link_da_fonte_logo_apos_a_tabela_aponta_para_a_pagina(pagina):
     assert "ibge.gov.br" in hrefs["ipca"] and not hrefs["ipca"].endswith((".zip", ".xls", ".xlsx"))
     assert "ipea.gov.br" in hrefs["icti"] and not hrefs["icti"].endswith(".xlsx")
     assert "anatel" in hrefs["ist"]
+
+
+# ------------------------------------------------------------------ endereços reais (subpáginas)
+def test_cada_indice_tem_endereco_proprio_com_conteudo_ja_no_html(url):
+    for cod, sigla in (("ipca", "IPCA"), ("icti", "ICTI"), ("ist", "IST")):
+        h = urllib.request.urlopen(f"{url}{cod}/").read().decode("utf-8")      # sem JavaScript
+        assert f"<title>{sigla}: variação mensal e em 12 meses" in h and f"({sigla})</h2>" in h
+        assert "Competência mais recente:" in h and "Variação em 12 meses:" in h
+        assert 'content="' + sigla + " de " in h
+    h = urllib.request.urlopen(f"{url}calculadora/").read().decode("utf-8")
+    assert "Calculadora de índice acumulado" in h
+    assert "<h2>" in urllib.request.urlopen(url).read().decode("utf-8")           # a raiz também abre no IPCA
+
+
+def test_trocar_de_indice_muda_o_endereco_sem_recarregar_e_o_voltar_funciona(pagina, url):
+    pagina.evaluate("window.__marca = 1")
+    pagina.click("button[data-cod=icti]")
+    pagina.wait_for_selector("h2:has-text('(ICTI)')")
+    assert pagina.url == url + "icti/" and pagina.evaluate("window.__marca") == 1       # mesma página, sem reload
+    assert "ICTI" in pagina.title()
+    pagina.click(".abas a[data-aba=calculadora]")
+    pagina.wait_for_selector("h2:has-text('Calculadora')")
+    assert pagina.url == url + "calculadora/"
+    assert pagina.get_attribute(".abas a[data-aba=indices]", "href").endswith("/icti/")   # a aba lembra o índice
+    pagina.go_back()
+    pagina.wait_for_selector("h2:has-text('(ICTI)')")
+    assert pagina.url == url + "icti/"
+    pagina.go_back()
+    pagina.wait_for_selector("h2:has-text('(IPCA)')")
+    assert pagina.evaluate("window.__marca") == 1 and pagina.erros == []
+
+
+def test_link_direto_e_recarregar_funcionam_em_cada_endereco(navegador, url):
+    ctx = navegador.new_context(locale="pt-BR")
+    pg = ctx.new_page()
+    for rota, texto in (("ist/", "(IST)"), ("icti/", "(ICTI)"), ("calculadora/", "Calculadora")):
+        pg.goto(url + rota); pg.wait_for_selector(f"main h2:has-text('{texto}')")
+        pg.reload(); pg.wait_for_selector(f"main h2:has-text('{texto}')")
+        assert pg.url == url + rota
+    ctx.close()
+
+
+def test_links_antigos_com_hash_levam_ao_endereco_novo(navegador, url):
+    ctx = navegador.new_context(locale="pt-BR")
+    pg = ctx.new_page()
+    for antigo, novo, texto in (("#/indices/icti", "icti/", "(ICTI)"), ("#/calculadora", "calculadora/", "Calculadora"),
+                                ("#/indices", "", "(IPCA)")):
+        pg.goto(url + antigo); pg.wait_for_url(url + novo); pg.wait_for_selector(f"main h2:has-text('{texto}')")
+    ctx.close()
+
+
+def test_sitemap_e_canonico_so_com_endereco_definitivo(tmp_path):
+    env = {**os.environ, "SITE_DIR": str(tmp_path / "s"), "INDICES_DATA_DIR": str(RAIZ / "data"), "SITE_URL": "https://exemplo.com.br/"}
+    subprocess.run([sys.executable, str(RAIZ / "scripts" / "build_site.py")], check=True, capture_output=True, env=env)
+    sm = (tmp_path / "s" / "sitemap.xml").read_text(encoding="utf-8")
+    for u in ("https://exemplo.com.br/ipca/", "https://exemplo.com.br/calculadora/"):
+        assert f"<loc>{u}</loc>" in sm
+    assert 'rel="canonical" href="https://exemplo.com.br/icti/"' in (tmp_path / "s" / "icti" / "index.html").read_text(encoding="utf-8")
+    assert "Sitemap: https://exemplo.com.br/sitemap.xml" in (tmp_path / "s" / "robots.txt").read_text(encoding="utf-8")

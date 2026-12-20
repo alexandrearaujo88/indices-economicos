@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-raiz="{{raiz}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Índices Econômicos — IPCA, ICTI e IST</title>
-  <meta name="description" content="Consulta e cálculo de índices econômicos (IPCA, ICTI e IST).">
+  <title>{{titulo}}</title>
+  <meta name="description" content="{{descricao}}">{{canonical}}
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23183c64'/%3E%3Cpath d='M6 22l7-8 5 4 8-10' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <script>try{var t=localStorage.getItem('tema');if(t==='claro'||t==='escuro')document.documentElement.dataset.tema=t}catch(e){}</script>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="{{raiz}}css/style.css">
 </head>
 <body>
   <a class="pular" href="#principal">Ir para o conteúdo</a>
@@ -18,12 +18,12 @@
         <button type="button" id="tema" class="tema"></button></div>
     </div>
     <nav class="abas" aria-label="Seções">
-      <a href="#/indices" data-aba="indices">Índices</a>
-      <a href="#/calculadora" data-aba="calculadora">Calculadora</a>
+      <a href="{{raiz}}" data-aba="indices">Índices</a>
+      <a href="{{raiz}}calculadora/" data-aba="calculadora">Calculadora</a>
     </nav>
   </header>
-  <main id="principal" tabindex="-1"><p class="carregando">Carregando dados…</p></main>
+  <main id="principal" tabindex="-1">{{conteudo}}</main>
   <footer class="rodape"><p>Fontes oficiais: IBGE (IPCA), Ipea (ICTI) e Anatel (IST). Esta página não substitui as publicações oficiais.</p></footer>
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="{{raiz}}js/app.js"></script>
 </body>
 </html>
