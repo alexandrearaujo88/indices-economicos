@@ -52,18 +52,17 @@ pintarTema();
 
 // ------------------------------------------------------------------ datas de atualização e de verificação
 // "Dados atualizados em": última vez em que o arquivo do índice mudou de fato (competência nova ou revisão).
-// "Última verificação": última vez em que a fonte foi consultada (com sucesso ou não).
+// "Última verificação": última consulta à fonte concluída com sucesso. Falhas são assunto interno (e-mail/alertas):
+// o site nunca as mostra, para ninguém achar que os dados estão desatualizados quando não estão.
 const infoInd = (c) => S.status?.indices?.[c];
 const atualizadoEm = (c) => infoInd(c)?.ultima_alteracao_dados || S.docs[c]?.atualizado_em;
 function verificacao(c) {
-  const i = infoInd(c); if (!i?.ultima_tentativa) return null;
-  return { quando: i.ultima_tentativa, ok: i.resultado !== 'erro' };
+  const q = infoInd(c)?.ultima_coleta_ok; return q ? { quando: q } : null;
 }
 function pintarCabecalho() {
   const v = CODS.map(verificacao).filter(Boolean).sort((a, b) => b.quando.localeCompare(a.quando));
-  const falhas = CODS.filter((c) => verificacao(c) && !verificacao(c).ok).map((c) => c.toUpperCase());
   $('#verificacao').innerHTML = v.length
-    ? `Última verificação nas fontes: ${dataHora(v[0].quando)}${falhas.length ? ` · <span class="neg">falha em ${falhas.join(', ')}</span>` : ''}`
+    ? `Última verificação nas fontes: ${dataHora(v[0].quando)}`
     : '';
 }
 
@@ -168,7 +167,7 @@ function viewSeries(cod) {
   ${destaque(d)}
   <dl class="datas">
     <div><dt>Dados atualizados em</dt><dd>${atualizadoEm(c) ? dataBr(atualizadoEm(c)) : '—'}</dd></div>
-    <div><dt>Última verificação na fonte</dt><dd>${v ? `${dataHora(v.quando)}${v.ok ? '' : ' <span class="neg">(falhou)</span>'}` : '—'}</dd></div></dl>
+    <div><dt>Última verificação na fonte</dt><dd>${v ? `${dataHora(v.quando)}` : '—'}</dd></div></dl>
   <section class="sec"><div class="barra"><div><label for="f-ano">Ano</label><select id="f-ano"><option value="">Todos (${d.serie.length} meses)</option>${anos.map((a) => `<option ${a === serieEstado.ano ? 'selected' : ''}>${a}</option>`).join('')}</select></div><button class="btn sec2" type="button" id="csv">Baixar CSV</button></div>
   <div class="tabela-w" tabindex="0" role="region" aria-label="Tabela de valores do ${d.indice.sigla}"><table><caption class="sr" style="position:absolute;left:-999px">Valores do ${d.indice.sigla}, do mais recente ao mais antigo</caption><thead><tr><th scope="col">Competência</th><th scope="col">Índice</th><th scope="col">Var. no mês</th><th scope="col">Var. em 12 meses</th></tr></thead><tbody>
   ${linhas.map((e) => `<tr><td>${mesNome(e.competencia).slice(0, 3)}/${e.competencia.slice(0, 4)}${e.revisoes ? `<span class="rev" title="${esc(e.revisoes.map((r) => `${dataHora(r.em)}: ${r.campo} ${r.de} → ${r.para}`).join('; '))}">revisado</span>` : ''}</td><td>${num(e.indice, casas)}</td><td>${sinal(e.var_mes)}</td><td>${e.var_12m == null ? '—' : sinal(e.var_12m)}${e.var_12m_origem === 'calculada' ? '<sup title="Calculada a partir dos números-índice; a fonte não publica este valor"> c</sup>' : ''}</td></tr>`).join('')}

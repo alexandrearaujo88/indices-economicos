@@ -17,7 +17,7 @@ if _st.exists():
     _d = json.loads(_st.read_text(encoding="utf-8"))
     _pub = {"indices": {}}
     for _c, _i in (_d.get("indices") or {}).items():
-        _pub["indices"][_c] = {k: _i.get(k) for k in ("resultado", "ultima_tentativa", "ultima_alteracao_dados") if k in _i}
+        _pub["indices"][_c] = {k: _i.get(k) for k in ("ultima_coleta_ok", "ultima_alteracao_dados") if k in _i}
     _st.write_text(json.dumps(_pub, ensure_ascii=False, indent=1), encoding="utf-8")
 
 # ---------------------------------------------------------------- páginas por endereço (/ipca/, /icti/, /ist/, /calculadora/)

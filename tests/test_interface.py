@@ -95,7 +95,7 @@ def test_logs_nao_sao_publicados(navegador, url):
     import json
     st = json.load(urllib.request.urlopen(url + "data/status.json"))
     assert "execucao" not in st and set(st["indices"]) == {"ipca", "icti", "ist"}
-    assert all("mensagem" not in i and "ultima_falha" not in i for i in st["indices"].values())
+    assert all(set(i) <= {"ultima_coleta_ok", "ultima_alteracao_dados"} for i in st["indices"].values())   # sem falhas
 
 
 def test_calculadora_resultado_e_erros(pagina):
@@ -166,7 +166,7 @@ def _pagina_com_status(navegador, url, alterar):
 
 def test_sem_novidades_atualiza_a_verificacao_mas_nao_a_data_dos_dados(navegador, url):
     def alterar(st):
-        st["indices"]["ipca"].update({"resultado": "sucesso", "ultima_tentativa": "2026-11-20T19:03:00-03:00",
+        st["indices"]["ipca"].update({"ultima_coleta_ok": "2026-11-20T19:03:00-03:00",
                                       "ultima_alteracao_dados": "2026-10-14T09:02:00-03:00"})
     ctx, pg = _pagina_com_status(navegador, url, alterar)
     t = pg.inner_text(".datas")
@@ -175,16 +175,16 @@ def test_sem_novidades_atualiza_a_verificacao_mas_nao_a_data_dos_dados(navegador
     ctx.close()
 
 
-def test_falha_de_um_indice_e_individual_e_nao_altera_a_data_dos_dados(navegador, url):
+def test_falha_de_um_indice_nao_aparece_no_site(navegador, url):
+    """Falhas são internas (e-mail/alertas). O site só mostra a última coleta bem-sucedida, sem qualquer aviso."""
     def alterar(st):
-        st["indices"]["icti"].update({"resultado": "erro", "ultima_tentativa": "2026-11-21T09:05:00-03:00"})
+        st["indices"]["icti"].update({"resultado": "erro", "ultima_tentativa": "2026-11-21T09:05:00-03:00",
+                                      "ultima_coleta_ok": "2026-11-20T19:03:00-03:00"})
     ctx, pg = _pagina_com_status(navegador, url, alterar)
-    assert "falha em ICTI" in pg.inner_text(".verif")
     pg.click("[data-cod=icti]"); pg.wait_for_selector("h2:has-text('ICTI')")
-    t = pg.inner_text(".datas")
-    assert "21/11/2026 09:05" in t and "(falhou)" in t and "Dados atualizados em" in t
-    pg.click("[data-cod=ist]"); pg.wait_for_selector("h2:has-text('(IST)')")
-    assert "(falhou)" not in pg.inner_text(".datas")
+    t = pg.inner_text("body").lower()
+    assert "falh" not in t and "erro" not in t
+    assert "20/11/2026 19:03" in pg.inner_text(".datas") and "Dados atualizados em" in pg.inner_text(".datas")
     ctx.close()
 
 
