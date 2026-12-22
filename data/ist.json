@@ -26,10 +26,10 @@
       "A página da Anatel não publica a variação em 12 meses; ela é calculada a partir dos números-índice."
     ]
   },
-  "atualizado_em": "2026-11-19T16:45:13-03:00",
+  "atualizado_em": "2026-12-22T17:25:21-03:00",
   "primeira_competencia": "2006-01",
-  "ultima_competencia": "2026-10",
-  "total_registros": 250,
+  "ultima_competencia": "2026-11",
+  "total_registros": 251,
   "serie": [
     {"competencia": "2006-01", "data_referencia": "2006-01-01", "indice": 116.969, "var_mes": 0.58, "var_12m": null, "var_12m_origem": null, "primeira_coleta": "2026-11-04T11:47:30-03:00"},
     {"competencia": "2006-02", "data_referencia": "2006-02-01", "indice": 116.974, "var_mes": 0.0, "var_12m": null, "var_12m_origem": null, "primeira_coleta": "2026-11-04T11:47:30-03:00"},
@@ -280,6 +280,7 @@
     {"competencia": "2026-07", "data_referencia": "2026-07-01", "indice": 361.822, "var_mes": -0.02, "var_12m": 4.3915049293, "var_12m_origem": "calculada", "primeira_coleta": "2026-11-04T11:47:30-03:00"},
     {"competencia": "2026-08", "data_referencia": "2026-08-01", "indice": 360.487, "var_mes": -0.37, "var_12m": 3.9616438356, "var_12m_origem": "calculada", "primeira_coleta": "2026-11-04T11:47:30-03:00"},
     {"competencia": "2026-09", "data_referencia": "2026-09-01", "indice": 362.701, "var_mes": 0.61, "var_12m": 4.0820601706, "var_12m_origem": "calculada", "primeira_coleta": "2026-11-04T11:47:30-03:00"},
-    {"competencia": "2026-10", "data_referencia": "2026-10-01", "indice": 363.745, "var_mes": 0.29, "var_12m": 4.5133132397, "var_12m_origem": "calculada", "primeira_coleta": "2026-11-19T16:45:13-03:00"}
+    {"competencia": "2026-10", "data_referencia": "2026-10-01", "indice": 363.745, "var_mes": 0.29, "var_12m": 4.5133132397, "var_12m_origem": "calculada", "primeira_coleta": "2026-11-19T16:45:13-03:00"},
+    {"competencia": "2026-11", "data_referencia": "2026-11-01", "indice": 365.382, "var_mes": 0.45, "var_12m": 4.7480075684, "var_12m_origem": "calculada", "primeira_coleta": "2026-12-22T17:25:21-03:00"}
   ]
 }
