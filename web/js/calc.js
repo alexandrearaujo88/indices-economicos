@@ -84,3 +84,63 @@ export function acumulado(doc, inicio, fim, modo = 'inclusivo', valor = null) {
     avisos, numerador: num.info, denominador: den.info, metodologia: doc.metodologia.acumulado,
   };
 }
+
+// ---------------------------------------------------------------- cálculo por datas específicas (proporcional aos dias)
+// Espelho de acumulado_por_dias (calculos.py): I(data) = I(mês anterior) × [I(mês) ÷ I(mês anterior)]^(dia ÷ dias do mês);
+// fator = I(data final) ÷ I(data inicial). Estimativa proporcional, não um índice oficial.
+export function parseDataBR(texto) {
+  const t = (texto || '').trim();
+  let m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t); let a; let mo; let d;
+  if (m) { d = +m[1]; mo = +m[2]; a = +m[3]; } else {
+    m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+    if (!m) throw new ErroCalculo('data_invalida', `Data inválida: "${texto}". Use o formato DD/MM/AAAA.`);
+    a = +m[1]; mo = +m[2]; d = +m[3];
+  }
+  const dt = new Date(Date.UTC(a, mo - 1, d));
+  if (dt.getUTCFullYear() !== a || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d || a < 1)
+    throw new ErroCalculo('data_invalida', `Data inválida: "${texto}". Essa data não existe no calendário.`);
+  return `${String(a).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+export const rotuloData = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+const diasNoMes = (a, m) => new Date(Date.UTC(a, m, 0)).getUTCDate();
+const diasEntre = (i, f) => Math.round((Date.parse(`${f}T00:00:00Z`) - Date.parse(`${i}T00:00:00Z`)) / 86400000);
+
+function indiceNaData(porComp, doc, iso) {
+  const a = +iso.slice(0, 4); const m = +iso.slice(5, 7); const k = +iso.slice(8, 10); const n = diasNoMes(a, m);
+  const comp = iso.slice(0, 7);
+  const mes = indiceEm(porComp, doc, comp); const ant = indiceEm(porComp, doc, somarMeses(comp, -1));
+  const nivel = ant.valor * (mes.valor / ant.valor) ** (k / n);
+  return { valor: nivel, info: { data: iso, indice: nivel, competencia: comp, dia: k, dias_no_mes: n, indice_mes: mes.valor,
+    indice_mes_anterior: ant.valor, origem: ant.info.origem === 'reconstruido' ? 'reconstruido' : 'interpolado' } };
+}
+
+export function acumuladoPorDias(doc, inicio, fim, valor = null) {
+  const sigla = doc.indice.sigla;
+  const porComp = new Map(doc.serie.map((e) => [e.competencia, e]));
+  const { primeira_competencia: primeira, ultima_competencia: ultima } = doc;
+  if (inicio > fim) throw new ErroCalculo('periodo_invertido', 'A data inicial é posterior à data final.');
+  if (inicio === fim) throw new ErroCalculo('periodo_vazio', 'As duas datas precisam ser diferentes.');
+  for (const d of [inicio, fim]) {
+    if (d.slice(0, 7) > ultima) throw new ErroCalculo('nao_divulgado', `${sigla} de ${rotulo(d.slice(0, 7))} ainda não foi divulgado. Último mês disponível: ${rotulo(ultima)}.`);
+  }
+  if (inicio.slice(0, 7) < primeira) throw new ErroCalculo('fora_da_serie', `${sigla} só está disponível a partir de ${rotulo(primeira)}.`);
+  const num = indiceNaData(porComp, doc, fim); const den = indiceNaData(porComp, doc, inicio);
+  const fator = num.valor / den.valor; const perc = (fator - 1) * 100;
+  const avisos = ['Cálculo proporcional aos dias: é uma estimativa, não um índice oficial. Confira no contrato se esse critério se aplica.'];
+  if (den.info.origem === 'reconstruido')
+    avisos.push(`O índice de ${rotulo(somarMeses(den.info.competencia, -1))} não é publicado; foi reconstruído a partir da variação mensal (precisão limitada a ±0,005 p.p.).`);
+  let valorOriginal = null; let corrigido = null;
+  if (valor !== null && valor !== '') {
+    const v = typeof valor === 'number' ? valor : parseValorBR(valor);
+    if (doc.indice.codigo === 'ipca' && den.info.competencia < LIMITE_MOEDA_IPCA) {
+      avisos.push('Valor corrigido não calculado: para períodos que começam antes de jul/1994 a moeda era outra (cruzeiro real/URV). O percentual acumulado é válido; converta o valor para Real pela regra oficial antes de corrigi-lo.');
+    } else { valorOriginal = v; corrigido = v * fator; }
+  }
+  return {
+    indice: sigla, modo: 'dias', inicio, fim, dias: diasEntre(inicio, fim),
+    fator: fmt(fator, 8), percentual: fmt(perc, 2),
+    valor_original: valorOriginal === null ? null : fmt(valorOriginal, 2),
+    valor_corrigido: corrigido === null ? null : fmt(corrigido, 2),
+    avisos, numerador: num.info, denominador: den.info, metodologia: doc.metodologia.acumulado,
+  };
+}

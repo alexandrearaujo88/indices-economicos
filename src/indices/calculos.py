@@ -52,8 +52,9 @@ class Resultado:
 
     def como_dict(self) -> dict:
         q = lambda d, n: None if d is None else str(d.quantize(Decimal(1).scaleb(-n), ROUND_HALF_UP))
+        quanto = {"dias": self.meses} if self.modo == "dias" else {"meses": self.meses}   # no modo "dias", meses = nº de dias
         return {"indice": self.indice, "modo": self.modo, "inicio": self.inicio, "fim": self.fim,
-                "meses": self.meses, "fator": q(self.fator, 8), "percentual": q(self.percentual, 2),
+                **quanto, "fator": q(self.fator, 8), "percentual": q(self.percentual, 2),
                 "valor_original": q(self.valor_original, 2), "valor_corrigido": q(self.valor_corrigido, 2),
                 "avisos": self.avisos}
 
@@ -137,3 +138,96 @@ def acumulado(doc: dict, inicio: str, fim: str, modo: str = "inclusivo", valor: 
             corrigido = valor_dec * fator
     return Resultado(sigla, modo, inicio, fim, meses, fator, perc, num_info, den_info,
                      valor_dec, corrigido, avisos, doc["metodologia"]["acumulado"])
+
+
+# --------------------------------------------------------------------------------------------------------------
+# Cálculo por DATAS ESPECÍFICAS (proporcional aos dias — "pro rata die"). Modo adicional: não altera os de cima.
+#
+# Cada número-índice mensal é tratado como o nível do índice ao FIM do mês. Para uma data com dia k num mês de n
+# dias, o nível é interpolado de forma geométrica (compõe corretamente):
+#
+#     I(data) = I(mês anterior) × [ I(mês) ÷ I(mês anterior) ] ^ (k ÷ n)
+#     fator   = I(data final) ÷ I(data inicial)          acumulado (%) = (fator − 1) × 100
+#
+# A variação conta os dias APÓS a data inicial até a data final, inclusive (dias = final − inicial). Consequência:
+# de um último dia de mês a outro último dia de mês, o resultado é igual ao dos meses cheios.
+# Não é um índice oficial: é uma estimativa proporcional; o contrato é que define se esse critério se aplica.
+# --------------------------------------------------------------------------------------------------------------
+import calendar
+from datetime import date
+
+MODO_DIAS = "dias"
+
+
+def parse_dd_mm_aaaa(texto: str) -> date:
+    """'15/03/2025' -> date(2025, 3, 15). Também aceita '2025-03-15'. Valida datas inexistentes (31/02)."""
+    t = (texto or "").strip()
+    m = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", t)
+    if m:
+        d, mo, a = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    else:
+        m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", t)
+        if not m:
+            raise ErroCalculo("data_invalida", f"Data inválida: {texto!r}. Use o formato DD/MM/AAAA.")
+        a, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    try:
+        return date(a, mo, d)
+    except ValueError:
+        raise ErroCalculo("data_invalida", f"Data inválida: {texto!r}. Essa data não existe no calendário.") from None
+
+
+def _rot_data(d: date) -> str:
+    return f"{d.day:02d}/{d.month:02d}/{d.year}"
+
+
+def _indice_na_data(serie: dict, doc: dict, d: date) -> tuple[Decimal, dict]:
+    comp = f"{d.year:04d}-{d.month:02d}"
+    n = calendar.monthrange(d.year, d.month)[1]
+    ind_mes, i_mes = _indice_em(serie, doc, comp)
+    ind_ant, i_ant = _indice_em(serie, doc, somar_meses(comp, -1))
+    nivel = ind_ant * (ind_mes / ind_ant) ** (Decimal(d.day) / Decimal(n))
+    return nivel, {"data": d.isoformat(), "indice": float(nivel), "competencia": comp, "dia": d.day, "dias_no_mes": n,
+                   "indice_mes": i_mes["indice"], "indice_mes_anterior": i_ant["indice"],
+                   "origem": "reconstruido" if i_ant["origem"] == "reconstruido" else "interpolado"}
+
+
+def acumulado_por_dias(doc: dict, inicio: date, fim: date, valor: str | Decimal | None = None) -> Resultado:
+    """Acumulado proporcional aos dias entre duas datas (ver bloco de comentário acima)."""
+    sigla = doc["indice"]["sigla"]
+    serie = {e["competencia"]: e for e in doc["serie"]}
+    primeira, ultima = doc["primeira_competencia"], doc["ultima_competencia"]
+    if inicio > fim:
+        raise ErroCalculo("periodo_invertido", "A data inicial é posterior à data final.")
+    if inicio == fim:
+        raise ErroCalculo("periodo_vazio", "As duas datas precisam ser diferentes.")
+    for d in (inicio, fim):
+        c = f"{d.year:04d}-{d.month:02d}"
+        if c > ultima:
+            raise ErroCalculo("nao_divulgado", f"{sigla} de {rotulo(c)} ainda não foi divulgado. "
+                              f"Último mês disponível: {rotulo(ultima)}.")
+    if f"{inicio.year:04d}-{inicio.month:02d}" < primeira:
+        raise ErroCalculo("fora_da_serie", f"{sigla} só está disponível a partir de {rotulo(primeira)}.")
+
+    num, num_info = _indice_na_data(serie, doc, fim)
+    den, den_info = _indice_na_data(serie, doc, inicio)
+    fator = num / den
+    perc = (fator - 1) * 100
+    avisos = ["Cálculo proporcional aos dias: é uma estimativa, não um índice oficial. Confira no contrato se esse "
+              "critério se aplica."]
+    if den_info["origem"] == "reconstruido":
+        avisos.append(f"O índice de {rotulo(somar_meses(den_info['competencia'], -1))} não é publicado; foi "
+                      "reconstruído a partir da variação mensal (precisão limitada a ±0,005 p.p.).")
+    valor_dec = corrigido = None
+    if valor not in (None, ""):
+        valor_dec = valor if isinstance(valor, Decimal) else parse_valor_br(valor)
+        if doc["indice"]["codigo"] == "ipca" and den_info["competencia"] < LIMITE_MOEDA_IPCA:
+            avisos.append(
+                "Valor corrigido não calculado: para períodos que começam antes de jul/1994 a moeda era outra "
+                "(cruzeiro real/URV). O percentual acumulado é válido; converta o valor para Real pela regra "
+                "oficial antes de corrigi-lo.")
+            valor_dec = None
+        else:
+            corrigido = valor_dec * fator
+    r = Resultado(sigla, MODO_DIAS, inicio.isoformat(), fim.isoformat(), (fim - inicio).days, fator, perc,
+                  num_info, den_info, valor_dec, corrigido, avisos, doc["metodologia"]["acumulado"])
+    return r

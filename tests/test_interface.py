@@ -305,3 +305,25 @@ def test_sitemap_e_canonico_so_com_endereco_definitivo(tmp_path):
         assert f"<loc>{u}</loc>" in sm
     assert 'rel="canonical" href="https://exemplo.com.br/icti/"' in (tmp_path / "s" / "icti" / "index.html").read_text(encoding="utf-8")
     assert "Sitemap: https://exemplo.com.br/sitemap.xml" in (tmp_path / "s" / "robots.txt").read_text(encoding="utf-8")
+
+
+def test_calculadora_por_datas_especificas(pagina):
+    pagina.goto(urljoin(pagina.url, "/calculadora/"))
+    pagina.select_option("#c-ind", "ipca")
+    assert pagina.is_visible("#fs-modo")                                      # por mês: opções de antes
+    pagina.check("input[name=tipo][value=dia]")
+    assert not pagina.is_visible("#fs-modo") and pagina.inner_text("#l-ini") == "Data inicial"
+    pagina.fill("#c-ini", "31122024"); pagina.fill("#c-fim", "31122025"); pagina.fill("#c-val", "1.000,00")
+    assert pagina.input_value("#c-ini") == "31/12/2024"                       # máscara DD/MM/AAAA
+    pagina.click("button[type=submit]")
+    r = pagina.inner_text("#c-res").replace("\xa0", " ")
+    assert "4,26%" in r and "R$ 1.042,64" in r and "365 dias" in r and "estimativa" in r   # = jan–dez/2025 cheio
+    pagina.fill("#c-ini", "15/03/2025"); pagina.fill("#c-fim", "15/03/2026"); pagina.click("button[type=submit]")
+    assert "3,97%" in pagina.inner_text("#c-res")                             # difere do modo por mês (4,14%)
+    pagina.fill("#c-ini", "31/02/2025"); pagina.click("button[type=submit]")
+    assert "não existe" in pagina.inner_text("#c-res")
+    pagina.fill("#c-ini", "20/05/2026"); pagina.fill("#c-fim", "01/01/2026"); pagina.click("button[type=submit]")
+    assert "posterior" in pagina.inner_text("#c-res")
+    pagina.check("input[name=tipo][value=mes]")                               # voltar ao modo mensal sem resíduos
+    assert pagina.is_visible("#fs-modo") and pagina.input_value("#c-ini") == "" and pagina.get_attribute("#c-ini", "placeholder") == "MM/AAAA"
+    assert pagina.erros == []

@@ -6,7 +6,10 @@ import pytest
 
 from conftest import FIX, RAIZ
 from indices import armazenamento as arm
-from indices.calculos import ErroCalculo, acumulado, parse_mm_aaaa, parse_valor_br
+from datetime import date
+
+from indices.calculos import (ErroCalculo, acumulado, acumulado_por_dias, parse_dd_mm_aaaa, parse_mm_aaaa,
+                              parse_valor_br)
 
 
 @pytest.fixture(scope="module")
@@ -178,5 +181,63 @@ def test_gera_vetores_para_paridade_com_javascript(D):
     erros = [{"indice": "ipca", "inicio": "2025-12", "fim": "2025-01", "modo": "inclusivo", "codigo": "periodo_invertido"},
              {"indice": "icti", "inicio": "2026-01", "fim": "2026-09", "modo": "inclusivo", "codigo": "nao_divulgado"},
              {"indice": "ist", "inicio": "2005-01", "fim": "2006-02", "modo": "inclusivo", "codigo": "fora_da_serie"}]
-    (RAIZ / "tests" / "vetores_calculo.json").write_text(json.dumps({"casos": casos, "erros": erros}, ensure_ascii=False, indent=1))
-    assert len(casos) == 11
+    dias = []
+    for c, ini, fim, valor in [("ipca", "2024-12-31", "2025-12-31", "1000"), ("ipca", "2025-03-15", "2026-03-15", "250000"),
+                               ("ipca", "2025-01-01", "2026-09-30", None), ("icti", "2024-05-10", "2025-05-10", "1000"),
+                               ("icti", "2023-02-28", "2024-02-29", "1000"), ("ist", "2022-07-20", "2023-07-19", "1000"),
+                               ("ipca", "1994-06-10", "1995-06-10", "1000"), ("ipca", "2026-09-01", "2026-09-30", "100")]:
+        dias.append({"indice": c, "inicio": ini, "fim": fim, "valor": valor,
+                     "esperado": acumulado_por_dias(D[c], parse_dd_mm_aaaa(ini), parse_dd_mm_aaaa(fim), valor).como_dict()})
+    erros_dias = [{"indice": "ipca", "inicio": "2025-12-31", "fim": "2025-01-01", "codigo": "periodo_invertido"},
+                  {"indice": "ipca", "inicio": "2025-05-05", "fim": "2025-05-05", "codigo": "periodo_vazio"},
+                  {"indice": "icti", "inicio": "2026-01-01", "fim": "2026-12-31", "codigo": "nao_divulgado"},
+                  {"indice": "ist", "inicio": "2005-01-01", "fim": "2006-02-01", "codigo": "fora_da_serie"}]
+    (RAIZ / "tests" / "vetores_calculo.json").write_text(json.dumps({"casos": casos, "erros": erros, "dias": dias,
+                                                                      "erros_dias": erros_dias}, ensure_ascii=False, indent=1))
+    assert len(casos) == 11 and len(dias) == 8
+
+
+# --- cálculo por datas específicas (proporcional aos dias)
+def dias(D, c, i, f, valor=None):
+    return acumulado_por_dias(D[c], parse_dd_mm_aaaa(i), parse_dd_mm_aaaa(f), valor).como_dict()
+
+
+def test_dias_de_fim_de_mes_a_fim_de_mes_igual_ao_mes_cheio(D):
+    # 31/12/2024 a 31/12/2025 cobre exatamente os meses jan–dez/2025: o resultado é o mesmo do modo mensal
+    r = dias(D, "ipca", "31/12/2024", "31/12/2025", "1000")
+    m = pct(D, "ipca", "2025-01", "2025-12", valor="1000")
+    assert (r["fator"], r["percentual"], r["valor_corrigido"]) == (m["fator"], m["percentual"], m["valor_corrigido"])
+    assert r["dias"] == 365 and "meses" not in r
+
+
+def test_dias_difere_do_mes_cheio_quando_a_data_nao_e_fim_de_mes(D):
+    r = dias(D, "ipca", "15/03/2025", "15/03/2026")
+    m = pct(D, "ipca", "2025-03", "2026-03", "data_base")
+    assert r["percentual"] != m["percentual"]            # por isso o modo existe
+    assert r["dias"] == 365
+
+
+def test_dias_composicao_aditiva_no_tempo(D):
+    # a·b: dividir o período em duas partes multiplica os fatores (interpolação geométrica)
+    a = Decimal(dias(D, "icti", "10/05/2024", "20/11/2024")["fator"])
+    b = Decimal(dias(D, "icti", "20/11/2024", "10/05/2025")["fator"])
+    t = Decimal(dias(D, "icti", "10/05/2024", "10/05/2025")["fator"])
+    assert abs(a * b - t) < Decimal("0.0000001")
+
+
+@pytest.mark.parametrize("ini,fim,codigo", [("31/12/2025", "01/01/2025", "periodo_invertido"), ("05/05/2025", "05/05/2025", "periodo_vazio"),
+                                            ("01/01/2026", "31/12/2026", "nao_divulgado")])
+def test_dias_erros(D, ini, fim, codigo):
+    with pytest.raises(ErroCalculo) as e:
+        dias(D, "icti", ini, fim)
+    assert e.value.codigo == codigo
+
+
+@pytest.mark.parametrize("t", ["31/02/2025", "29/02/2025", "32/01/2025", "00/01/2025", "2025/01/01", "1/1/25", ""])
+def test_parse_data_invalida(t):
+    with pytest.raises(ErroCalculo):
+        parse_dd_mm_aaaa(t)
+
+
+def test_parse_data_valida():
+    assert parse_dd_mm_aaaa("29/02/2024") == date(2024, 2, 29) == parse_dd_mm_aaaa("2024-02-29")

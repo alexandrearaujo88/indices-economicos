@@ -82,7 +82,7 @@ Não há segredos, tokens nem credenciais em nenhum arquivo.
 * **Alertas**: falha de coletor, erro de fluxo/publicação e execução agendada ausente abrem uma issue com menção ao dono
   (e-mail), sem repetição, e fecham sozinhas. Ver `docs/MONITORAMENTO.md` (inclui o sinal de vida externo opcional).
 * **Se uma fonte mudar de layout**: o log mostra qual etapa falhou; corrija só o arquivo do coletor correspondente.
-* **Site**: duas abas, *Índices* (séries, gráfico, tabela e as datas “Dados atualizados em” e “Última verificação na fonte”) e *Calculadora*. Os logs não são publicados no site; ficam em `data/logs/`.
+* **Site**: duas abas, *Índices* (séries, gráfico, tabela e as datas “Dados atualizados em” e “Última verificação na fonte”) e *Calculadora* (por mês, ou por datas específicas com cálculo proporcional aos dias — `acumulado_por_dias` em `src/indices/calculos.py`, espelhado em `web/js/calc.js`). Os logs não são publicados no site; ficam em `data/logs/`.
 * **E-mails só para problemas** (falha de coletor que dura 12 h ou mais, erro de fluxo, 26 h sem execução); nunca por sucesso, mês novo ou falha isolada de rede.
 * **Repositório público** ⇒ os dados e os logs no GitHub são públicos. Os logs são sanitizados (sem caminhos, tokens, IPs, stack traces) e os
   dados são públicos por natureza. Para restringir o acesso, hospede `site/` atrás de um provedor com controle de acesso.

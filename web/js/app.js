@@ -1,4 +1,4 @@
-import { acumulado, ErroCalculo, parseMesAno, rotulo } from './calc.js';
+import { acumulado, acumuladoPorDias, ErroCalculo, parseDataBR, parseMesAno, rotulo, rotuloData } from './calc.js';
 import { num, pct, moeda, mesNome, compLonga, dataHora, dataBr, esc } from './format.js';
 
 const CODS = ['ipca', 'icti', 'ist'];
@@ -68,15 +68,19 @@ function pintarCabecalho() {
 
 // ------------------------------------------------------------------ calculadora
 function viewCalc() {
-  return `<h2>Calculadora de índice acumulado</h2><p class="sub">Variação acumulada de um índice entre dois meses, com correção opcional de um valor. O cálculo usa a razão entre os números-índice publicados.</p>
+  return `<h2>Calculadora de índice acumulado</h2><p class="sub">Variação acumulada de um índice entre dois meses ou entre duas datas, com correção opcional de um valor. O cálculo usa a razão entre os números-índice publicados.</p>
   <form id="f-calc" class="painel" novalidate>
-    <div class="form">
+    <fieldset class="tipo"><legend>Como calcular</legend>
+      <label class="radio"><input type="radio" name="tipo" value="mes" checked><span>Por mês<small>Usa os meses inteiros, como nos índices oficiais.</small></span></label>
+      <label class="radio"><input type="radio" name="tipo" value="dia"><span>Por datas específicas (proporcional aos dias)<small>Útil para reajuste de contrato com data de aniversário no meio do mês. É uma estimativa, não um índice oficial.</small></span></label>
+    </fieldset>
+    <div class="form" style="margin-top:14px">
       <div><label for="c-ind">Índice</label><select id="c-ind">${CODS.map((c) => `<option value="${c}">${S.docs[c].indice.sigla} — ${esc(S.docs[c].indice.nome)}</option>`).join('')}</select></div>
-      <div><label for="c-ini">Mês inicial</label><input id="c-ini" inputmode="numeric" placeholder="MM/AAAA" maxlength="7" autocomplete="off" required><p class="dica" id="d-ini"></p></div>
-      <div><label for="c-fim">Mês final</label><input id="c-fim" inputmode="numeric" placeholder="MM/AAAA" maxlength="7" autocomplete="off" required><p class="dica" id="d-fim"></p></div>
+      <div><label for="c-ini" id="l-ini">Mês inicial</label><input id="c-ini" inputmode="numeric" placeholder="MM/AAAA" maxlength="7" autocomplete="off" required><p class="dica" id="d-ini"></p></div>
+      <div><label for="c-fim" id="l-fim">Mês final</label><input id="c-fim" inputmode="numeric" placeholder="MM/AAAA" maxlength="7" autocomplete="off" required><p class="dica" id="d-fim"></p></div>
       <div><label for="c-val">Valor a corrigir (opcional)</label><input id="c-val" inputmode="decimal" placeholder="1.000,00" autocomplete="off"></div>
     </div>
-    <fieldset style="margin-top:14px"><legend>Meses considerados</legend>
+    <fieldset id="fs-modo" style="margin-top:14px"><legend>Meses considerados</legend>
       <label class="radio"><input type="radio" name="modo" value="inclusivo" checked><span>Do mês inicial ao final, inclusive<small>Soma a variação de todos os meses do período. 01/2024 a 12/2024 = variação de 2024.</small></span></label>
       <label class="radio"><input type="radio" name="modo" value="data_base"><span>Entre datas-base (reajuste contratual)<small>Índice do mês final ÷ índice do mês inicial. 01/2024 a 01/2025 = 12 meses; não inclui a variação do mês inicial.</small></span></label>
     </fieldset>
@@ -86,23 +90,54 @@ function viewCalc() {
   <p class="dica" style="margin-top:12px">Cada índice tem o seu próprio último mês disponível.</p>
   <details class="metodo"><summary>Como o cálculo é feito</summary>
     <p>Fator = índice do mês final ÷ índice do mês anterior ao inicial (modo “do mês inicial ao final”) ou ÷ índice do mês inicial (modo “entre datas-base”). O percentual é o fator menos 1. Variações mensais arredondadas não são compostas, o que evita acumular erro de arredondamento.</p>
+    <p><strong>Por datas específicas (proporcional aos dias).</strong> Cada número-índice mensal é tratado como o nível do índice no fim do mês. Para uma data com dia <em>k</em> num mês de <em>n</em> dias, o nível é I(data) = I(mês anterior) × [I(mês) ÷ I(mês anterior)]<sup>k/n</sup>, e o fator é I(data final) ÷ I(data inicial). Contam-se os dias depois da data inicial até a final, inclusive. De um último dia de mês a outro, o resultado é igual ao dos meses inteiros. Esse critério é uma estimativa: confira no seu contrato se ele se aplica.</p>
     <ul>${CODS.filter((c) => S.docs[c]).map((c) => `<li><strong>${S.docs[c].indice.sigla}</strong> (${esc(S.docs[c].indice.orgao)}, base ${esc(S.docs[c].indice.base)}): ${esc(S.docs[c].metodologia.acumulado)} ${S.docs[c].metodologia.observacoes.map(esc).join(' ')} <a href="${esc(S.docs[c].metodologia.url)}" rel="noopener">Metodologia oficial</a></li>`).join('')}</ul></details>`;
 }
 function bindCalc() {
   const ind = $('#c-ind');
+  const tipo = () => document.querySelector('input[name=tipo]:checked').value;
   const mascara = (el) => el.addEventListener('input', () => {
-    let v = el.value.replace(/\D/g, '').slice(0, 6); if (v.length > 2) v = `${v.slice(0, 2)}/${v.slice(2)}`; el.value = v;
+    const dia = tipo() === 'dia';
+    let v = el.value.replace(/\D/g, '').slice(0, dia ? 8 : 6);
+    if (dia) { if (v.length > 4) v = `${v.slice(0, 2)}/${v.slice(2, 4)}/${v.slice(4)}`; else if (v.length > 2) v = `${v.slice(0, 2)}/${v.slice(2)}`; }
+    else if (v.length > 2) v = `${v.slice(0, 2)}/${v.slice(2)}`;
+    el.value = v;
   });
   ['#c-ini', '#c-fim'].forEach((s) => mascara($(s)));
-  const dicas = () => { const d = S.docs[ind.value]; $('#d-ini').textContent = `Disponível desde ${rotulo(d.primeira_competencia)}`; $('#d-fim').textContent = `Até ${rotulo(d.ultima_competencia)}`; };
+  const ultimoDia = (c) => { const [a, m] = c.split('-').map(Number); return `${String(new Date(Date.UTC(a, m, 0)).getUTCDate()).padStart(2, '0')}/${String(m).padStart(2, '0')}/${a}`; };
+  const dicas = () => {
+    const d = S.docs[ind.value]; const dia = tipo() === 'dia';
+    $('#d-ini').textContent = dia ? `Disponível desde ${rotuloData(`${d.primeira_competencia}-01`)}` : `Disponível desde ${rotulo(d.primeira_competencia)}`;
+    $('#d-fim').textContent = dia ? `Até ${ultimoDia(d.ultima_competencia)}` : `Até ${rotulo(d.ultima_competencia)}`;
+  };
+  const ajustarTipo = () => {
+    const dia = tipo() === 'dia';
+    $('#l-ini').textContent = dia ? 'Data inicial' : 'Mês inicial'; $('#l-fim').textContent = dia ? 'Data final' : 'Mês final';
+    for (const s of ['#c-ini', '#c-fim']) { const el = $(s); el.placeholder = dia ? 'DD/MM/AAAA' : 'MM/AAAA'; el.maxLength = dia ? 10 : 7; el.value = ''; }
+    $('#fs-modo').hidden = dia; $('#c-res').innerHTML = ''; dicas();
+  };
+  document.querySelectorAll('input[name=tipo]').forEach((r) => r.addEventListener('change', ajustarTipo));
   ind.addEventListener('change', dicas); dicas();
-  $('#f-calc').addEventListener('reset', () => { $('#c-res').innerHTML = ''; setTimeout(dicas); });
+  $('#f-calc').addEventListener('reset', () => { $('#c-res').innerHTML = ''; setTimeout(() => { ajustarTipo(); }); });
   $('#f-calc').addEventListener('submit', (ev) => {
     ev.preventDefault(); const out = $('#c-res');
     try {
+      const d = S.docs[ind.value]; const valor = $('#c-val').value.trim() || null;
+      if (tipo() === 'dia') {
+        const r = acumuladoPorDias(d, parseDataBR($('#c-ini').value), parseDataBR($('#c-fim').value), valor);
+        const nm = Number(r.percentual);
+        out.innerHTML = `<div class="res"><div class="rot">${r.indice} acumulado de ${rotuloData(r.inicio)} a ${rotuloData(r.fim)} (${r.dias} ${r.dias === 1 ? 'dia' : 'dias'}, proporcional aos dias)</div>
+          <div class="grande ${nm < 0 ? 'neg' : ''}">${pct(nm)}</div>
+          <dl><dt>Fator de correção</dt><dd>${num(Number(r.fator), 8)}</dd>
+          ${r.valor_corrigido ? `<dt>Valor original</dt><dd>${moeda(r.valor_original)}</dd><dt>Valor corrigido</dt><dd><strong>${moeda(r.valor_corrigido)}</strong></dd>` : ''}
+          <dt>Índice na data final</dt><dd>${num(r.numerador.indice, d.indice.casas_indice)} (${rotuloData(r.numerador.data)}, dia ${r.numerador.dia} de ${r.numerador.dias_no_mes} de ${rotulo(r.numerador.competencia)})</dd>
+          <dt>Índice na data inicial</dt><dd>${num(r.denominador.indice, d.indice.casas_indice)} (${rotuloData(r.denominador.data)}, dia ${r.denominador.dia} de ${r.denominador.dias_no_mes} de ${rotulo(r.denominador.competencia)})</dd>
+          <dt>Metodologia</dt><dd>Interpolação proporcional aos dias entre os números-índice mensais (veja “Como o cálculo é feito”). Fonte: ${esc(d.indice.orgao)}.</dd></dl>
+          ${r.avisos.length ? `<ul>${r.avisos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}</div>`;
+        return;
+      }
       const modo = document.querySelector('input[name=modo]:checked').value;
-      const r = acumulado(S.docs[ind.value], parseMesAno($('#c-ini').value), parseMesAno($('#c-fim').value), modo, $('#c-val').value.trim() || null);
-      const d = S.docs[ind.value];
+      const r = acumulado(d, parseMesAno($('#c-ini').value), parseMesAno($('#c-fim').value), modo, valor);
       const nm = Number(r.percentual);
       out.innerHTML = `<div class="res"><div class="rot">${r.indice} acumulado de ${rotulo(r.inicio)} a ${rotulo(r.fim)} (${r.meses} ${r.meses === 1 ? 'mês' : 'meses'} de variação)</div>
         <div class="grande ${nm < 0 ? 'neg' : ''}">${pct(nm)}</div>

@@ -236,5 +236,194 @@
    "modo": "inclusivo",
    "codigo": "fora_da_serie"
   }
+ ],
+ "dias": [
+  {
+   "indice": "ipca",
+   "inicio": "2024-12-31",
+   "fim": "2025-12-31",
+   "valor": "1000",
+   "esperado": {
+    "indice": "IPCA",
+    "modo": "dias",
+    "inicio": "2024-12-31",
+    "fim": "2025-12-31",
+    "dias": 365,
+    "fator": "1.04264348",
+    "percentual": "4.26",
+    "valor_original": "1000.00",
+    "valor_corrigido": "1042.64",
+    "avisos": [
+     "Cálculo proporcional aos dias: é uma estimativa, não um índice oficial. Confira no contrato se esse critério se aplica."
+    ]
+   }
+  },
+  {
+   "indice": "ipca",
+   "inicio": "2025-03-15",
+   "fim": "2026-03-15",
+   "valor": "250000",
+   "esperado": {
+    "indice": "IPCA",
+    "modo": "dias",
+    "inicio": "2025-03-15",
+    "fim": "2026-03-15",
+    "dias": 365,
+    "fator": "1.03972030",
+    "percentual": "3.97",
+    "valor_original": "250000.00",
+    "valor_corrigido": "259930.07",
+    "avisos": [
+     "Cálculo proporcional aos dias: é uma estimativa, não um índice oficial. Confira no contrato se esse critério se aplica."
+    ]
+   }
+  },
+  {
+   "indice": "ipca",
+   "inicio": "2025-01-01",
+   "fim": "2026-09-30",
+   "valor": null,
+   "esperado": {
+    "indice": "IPCA",
+    "modo": "dias",
+    "inicio": "2025-01-01",
+    "fim": "2026-09-30",
+    "dias": 637,
+    "fator": "1.08378609",
+    "percentual": "8.38",
+    "valor_original": null,
+    "valor_corrigido": null,
+    "avisos": [
+     "Cálculo proporcional aos dias: é uma estimativa, não um índice oficial. Confira no contrato se esse critério se aplica."
+    ]
+   }
+  },
+  {
+   "indice": "icti",
+   "inicio": "2024-05-10",
+   "fim": "2025-05-10",
+   "valor": "1000",
+   "esperado": {
+    "indice": "ICTI",
+    "modo": "dias",
+    "inicio": "2024-05-10",
+    "fim": "2025-05-10",
+    "dias": 365,
+    "fator": "1.06015664",
+    "percentual": "6.02",
+    "valor_original": "1000.00",
+    "valor_corrigido": "1060.16",
+    "avisos": [
+     "Cálculo proporcional aos dias: é uma estimativa, não um índice oficial. Confira no contrato se esse critério se aplica."
+    ]
+   }
+  },
+  {
+   "indice": "icti",
+   "inicio": "2023-02-28",
+   "fim": "2024-02-29",
+   "valor": "1000",
+   "esperado": {
+    "indice": "ICTI",
+    "modo": "dias",
+    "inicio": "2023-02-28",
+    "fim": "2024-02-29",
+    "dias": 366,
+    "fator": "1.01708802",
+    "percentual": "1.71",
+    "valor_original": "1000.00",
+    "valor_corrigido": "1017.09",
+    "avisos": [
+     "Cálculo proporcional aos dias: é uma estimativa, não um índice oficial. Confira no contrato se esse critério se aplica."
+    ]
+   }
+  },
+  {
+   "indice": "ist",
+   "inicio": "2022-07-20",
+   "fim": "2023-07-19",
+   "valor": "1000",
+   "esperado": {
+    "indice": "IST",
+    "modo": "dias",
+    "inicio": "2022-07-20",
+    "fim": "2023-07-19",
+    "dias": 364,
+    "fator": "1.00792220",
+    "percentual": "0.79",
+    "valor_original": "1000.00",
+    "valor_corrigido": "1007.92",
+    "avisos": [
+     "Cálculo proporcional aos dias: é uma estimativa, não um índice oficial. Confira no contrato se esse critério se aplica."
+    ]
+   }
+  },
+  {
+   "indice": "ipca",
+   "inicio": "1994-06-10",
+   "fim": "1995-06-10",
+   "valor": "1000",
+   "esperado": {
+    "indice": "IPCA",
+    "modo": "dias",
+    "inicio": "1994-06-10",
+    "fim": "1995-06-10",
+    "dias": 365,
+    "fator": "1.69771826",
+    "percentual": "69.77",
+    "valor_original": null,
+    "valor_corrigido": null,
+    "avisos": [
+     "Cálculo proporcional aos dias: é uma estimativa, não um índice oficial. Confira no contrato se esse critério se aplica.",
+     "Valor corrigido não calculado: para períodos que começam antes de jul/1994 a moeda era outra (cruzeiro real/URV). O percentual acumulado é válido; converta o valor para Real pela regra oficial antes de corrigi-lo."
+    ]
+   }
+  },
+  {
+   "indice": "ipca",
+   "inicio": "2026-09-01",
+   "fim": "2026-09-30",
+   "valor": "100",
+   "esperado": {
+    "indice": "IPCA",
+    "modo": "dias",
+    "inicio": "2026-09-01",
+    "fim": "2026-09-30",
+    "dias": 29,
+    "fator": "1.00792527",
+    "percentual": "0.79",
+    "valor_original": "100.00",
+    "valor_corrigido": "100.79",
+    "avisos": [
+     "Cálculo proporcional aos dias: é uma estimativa, não um índice oficial. Confira no contrato se esse critério se aplica."
+    ]
+   }
+  }
+ ],
+ "erros_dias": [
+  {
+   "indice": "ipca",
+   "inicio": "2025-12-31",
+   "fim": "2025-01-01",
+   "codigo": "periodo_invertido"
+  },
+  {
+   "indice": "ipca",
+   "inicio": "2025-05-05",
+   "fim": "2025-05-05",
+   "codigo": "periodo_vazio"
+  },
+  {
+   "indice": "icti",
+   "inicio": "2026-01-01",
+   "fim": "2026-12-31",
+   "codigo": "nao_divulgado"
+  },
+  {
+   "indice": "ist",
+   "inicio": "2005-01-01",
+   "fim": "2006-02-01",
+   "codigo": "fora_da_serie"
+  }
  ]
 }
